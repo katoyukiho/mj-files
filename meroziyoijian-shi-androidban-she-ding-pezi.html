@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>メロジョイ監視 Android版 設定ページ</title>
+    <style>
+      :root{
+        --bg:#fff5f8;
+        --bg-grad:linear-gradient(180deg,#fff0f4 0%,#fff7f9 42%,#ffffff 100%);
+        --card:#ffffff;
+        --card-soft:#fdf0f4;
+        --text:#2b1520;
+        --muted:#6f4a5b;
+        --border:#f0c3d4;
+        --pink:#e91e63;
+        --pink-dark:#b81357;
+        --pink-ink:#a8124f;
+        --pink-soft-bg:#fce4ec;
+        --field-bg:#ffffff;
+        --warn-bg:#fff1f5;
+        --ok:#0f766e;
+        --shadow:0 6px 24px rgba(184,19,87,.10);
+        --radius:16px;
+        --font:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+        --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#1d1016;
+          --bg-grad:linear-gradient(180deg,#24121c 0%,#1d1016 55%,#180c12 100%);
+          --card:#2b1a24;
+          --card-soft:#33202d;
+          --text:#fbeef3;
+          --muted:#d3a9bc;
+          --border:#5c3147;
+          --pink:#f06292;
+          --pink-dark:#f48fb1;
+          --pink-ink:#f8bbd0;
+          --pink-soft-bg:#3d2434;
+          --field-bg:#24141f;
+          --warn-bg:#38202e;
+          --ok:#5eead4;
+          --shadow:0 6px 24px rgba(0,0,0,.35);
+        }
+      }
+      *{box-sizing:border-box}
+      html{-webkit-text-size-adjust:100%}
+      body{margin:0;background:var(--bg);background-image:var(--bg-grad);background-attachment:fixed;color:var(--text);font-family:var(--font);line-height:1.7;min-height:100vh}
+      button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.75rem}
+      a{color:var(--pink-ink);font-weight:700}
+      .wrap{max-width:680px;margin:0 auto;padding:28px 16px 64px}
+      h1{font-size:24px;line-height:1.4;margin:0 0 8px;letter-spacing:.01em}
+      h1 .android-badge{display:inline-block;vertical-align:3px;background:var(--pink);color:#fff;font-size:12px;font-weight:800;letter-spacing:.06em;border-radius:999px;padding:3px 10px;margin-left:8px;white-space:nowrap}
+      p,li{font-size:15px;line-height:1.75}
+      p{margin:0 0 8px}
+      b{font-weight:700}
+      .overview{font-size:16.5px;font-weight:800;line-height:1.6;color:var(--pink-ink);margin:0 0 8px}
+      .meta-line{font-size:13.5px;color:var(--muted);margin:0 0 4px}
+      .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px 18px 22px}
+      /* tiles */
+      .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 4px}
+      @media (max-width:380px){.tiles{grid-template-columns:1fr}}
+      .tile{border:1px solid var(--border);background:var(--card-soft);border-radius:12px;padding:10px 12px}
+      .tile .tile-num{font-size:17px;font-weight:800;color:var(--pink-ink);line-height:1.35}
+      .tile .tile-lbl{font-size:12.5px;color:var(--muted);line-height:1.55;margin-top:2px}
+      /* comparison */
+      .compare{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px}
+      @media (max-width:480px){.compare{grid-template-columns:1fr}}
+      .compare-box{border:1px solid var(--border);border-radius:12px;padding:12px 14px;background:var(--card)}
+      .compare-box.is-android{border:2px solid var(--pink);background:var(--warn-bg)}
+      .compare-box h3{font-size:15px;margin:0 0 6px;line-height:1.4}
+      .compare-box ul{margin:0;padding-left:18px}
+      .compare-box li{font-size:13.5px;line-height:1.65;margin:3px 0}
+      /* buttons */
+      .btn{display:flex;align-items:center;justify-content:center;width:100%;padding:14px;border:0;border-radius:12px;background:var(--pink);color:#fff;font-size:16.5px;font-weight:800;margin:14px 0 8px;cursor:pointer;min-height:56px;-webkit-tap-highlight-color:transparent;text-decoration:none;text-align:center;line-height:1.4}
+      .btn:active{background:var(--pink-dark)}
+      .btn[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
+      .btn-sub{display:flex;align-items:center;justify-content:center;width:100%;padding:12px 14px;border:1.5px solid var(--pink);border-radius:12px;background:var(--field-bg);color:var(--pink-ink);font-size:15px;font-weight:800;min-height:52px;cursor:pointer;-webkit-tap-highlight-color:transparent;text-decoration:none;text-align:center}
+      .btn-sub:active{background:var(--pink-soft-bg)}
+      /* status message under the install button */
+      .pw-msg{font-size:14px;margin:8px 0 0;min-height:1.5em}
+      .pw-msg.err{color:var(--pink-ink);font-weight:700}
+      .pw-msg.ok{color:var(--ok);font-weight:700}
+      /* accordions */
+      details.acc{margin-top:26px;border-top:2px solid var(--pink-soft-bg);padding-top:6px}
+      details.acc>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:18px;font-weight:800;line-height:1.5;padding:12px 0;min-height:52px;-webkit-tap-highlight-color:transparent}
+      details.acc>summary::-webkit-details-marker{display:none}
+      details.acc>summary::after{content:"+";flex:0 0 auto;width:32px;height:32px;border-radius:50%;background:var(--pink);color:#fff;font-size:20px;font-weight:800;line-height:1;display:flex;align-items:center;justify-content:center;transition:transform .2s ease}
+      details.acc[open]>summary::after{transform:rotate(45deg)}
+      ol.steps{padding-left:24px;margin:8px 0 0}
+      ol.steps>li{margin:16px 0;padding-left:2px}
+      ol.steps>li::marker{color:var(--pink);font-weight:800;font-size:16px}
+      ol.steps>li>b:first-child{font-size:15.5px}
+      ul.sub{list-style:none;margin:4px 0 0;padding:0}
+      ul.sub li{font-size:14px;color:var(--muted);line-height:1.7;margin:3px 0;padding-left:14px;position:relative}
+      ul.sub li::before{content:"・";position:absolute;left:0;color:var(--pink)}
+      ul.sub li b{color:var(--text)}
+      code.inl{font-family:var(--mono);font-size:12.5px;background:var(--card-soft);border:1px solid var(--border);border-radius:6px;padding:1px 6px;word-break:break-all;color:var(--text)}
+      .note{background:var(--card-soft);border:1px solid var(--border);border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.75;margin-top:14px}
+      .note ul{margin:0;padding-left:18px}
+      .note li{font-size:14px;margin:4px 0}
+      .warn{border:2px solid var(--pink);background:var(--warn-bg);border-radius:12px;padding:14px 16px;margin:14px 0 4px}
+      .warn-title{font-size:16px;font-weight:800;line-height:1.45;margin:0 0 6px;color:var(--pink-ink)}
+      .warn p{font-size:14.5px;margin:0 0 6px}
+      .warn p:last-child{margin-bottom:0}
+      .final-step{border:2px solid var(--pink);background:var(--warn-bg);border-radius:12px;padding:14px 16px}
+      .final-step p{margin:0 0 4px}
+      .callout{border:2px solid var(--pink);background:var(--warn-bg);border-radius:12px;padding:14px 16px;margin:12px 0 6px}
+      .callout p{font-size:15px;margin:0;line-height:1.8}
+      .tag{display:inline-block;font-size:11.5px;font-weight:800;border-radius:999px;padding:2px 9px;margin-left:6px;vertical-align:2px;letter-spacing:.03em;white-space:nowrap}
+      .tag-manual{background:var(--card);border:1.5px solid var(--pink);color:var(--pink-ink)}
+      .tag-auto{background:var(--pink);color:#fff}
+      /* FAQ / errors */
+      details.err{border:1px solid var(--border);border-radius:12px;padding:4px 14px 10px;margin:8px 0;background:var(--card)}
+      details.err>summary.sym{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px;font-weight:800;line-height:1.5;color:var(--pink-ink);padding:10px 0 4px;margin:0;min-height:44px;-webkit-tap-highlight-color:transparent}
+      details.err>summary.sym::-webkit-details-marker{display:none}
+      details.err>summary.sym::after{content:"+";flex:0 0 auto;width:24px;height:24px;border-radius:50%;border:2px solid var(--pink);color:var(--pink);font-size:16px;font-weight:800;line-height:1;display:flex;align-items:center;justify-content:center;transition:transform .2s ease}
+      details.err[open]>summary.sym::after{transform:rotate(45deg)}
+      details.err p{font-size:14px;line-height:1.75;margin:0 0 6px}
+      details.err ol{padding-left:20px;margin:4px 0 6px}
+      details.err ol li{font-size:14px;margin:4px 0}
+      /* store url row */
+      .url-row{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;margin:8px 0 4px}
+      .url-box{flex:1;min-width:180px;display:flex;align-items:center;background:var(--field-bg);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-family:var(--mono);font-size:14px;font-weight:700;word-break:break-all}
+      .copy-btn{border:0;border-radius:10px;background:var(--pink);color:#fff;font-size:14px;font-weight:800;padding:10px 14px;cursor:pointer;min-height:44px;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+      .copy-btn:active{background:var(--pink-dark)}
+      /* contact */
+      .contact{border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:28px;background:var(--card-soft)}
+      .contact-title{font-size:16px;font-weight:800;margin:0 0 8px;color:var(--pink-ink)}
+      .contact p{font-size:14.5px}
+      .divider{display:flex;align-items:center;gap:10px;margin:26px 0 2px;color:var(--pink)}
+      .divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--border)}
+      .divider span{width:7px;height:7px;border-radius:50%;background:var(--pink);opacity:.7}
+      @media (prefers-reduced-motion: reduce){
+        details.acc>summary::after,details.err>summary.sym::after{transition:none}
+      }
+      .pw-gate{border:1px solid var(--border);background:var(--card-soft);border-radius:12px;padding:14px;margin:14px 0 4px}
+      .pw-gate p{font-size:14.5px;margin:0 0 10px}
+      .pw-row{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+      .pw-input{flex:1;min-width:160px;border:1px solid var(--border);border-radius:10px;background:var(--field-bg);color:var(--text);padding:12px;font-size:16px;min-height:48px}
+      .pw-btn{border:0;border-radius:10px;background:var(--pink);color:#fff;font-size:15px;font-weight:700;padding:12px 16px;cursor:pointer;min-height:48px;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+      .btn-locked{opacity:.55;pointer-events:none}
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <div class="card">
+        <h1>メロジョイ監視 Android版の設定<span class="android-badge">ANDROID</span></h1>
+        <p class="overview">ユーザースクリプト版です。設定は最初の1回だけ。あとはFirefoxでストアを開くだけで、パネルが自動で出ます。</p>
+        <p class="meta-line">目安：約10分 ／ Androidスマホと、無料のブラウザ「Firefox」、無料の追加機能「Tampermonkey」を使います</p>
+
+        <div class="tiles" aria-label="Android版の特徴">
+          <div class="tile"><div class="tile-num">狙いは1商品</div><div class="tile-lbl">キーワードで指定。第2希望も入れられます</div></div>
+          <div class="tile"><div class="tile-num">各1個</div><div class="tile-lbl">在庫が出たら自動でカートへ入れます</div></div>
+          <div class="tile"><div class="tile-num">開けば自動表示</div><div class="tile-lbl">ブックマークを押す操作はありません</div></div>
+          <div class="tile"><div class="tile-num">Firefox専用</div><div class="tile-lbl">Chromeでは動きません</div></div>
+        </div>
+
+        <h2 style="font-size:16px;margin:20px 0 4px">iPhone版との違い</h2>
+        <div class="compare">
+          <div class="compare-box">
+            <h3>iPhone版</h3>
+            <ul>
+              <li>ブラウザ：Safari</li>
+              <li>通常版：ブックマークレット方式</li>
+              <li>Pro版：アプリ「Userscripts」に入れる</li>
+            </ul>
+          </div>
+          <div class="compare-box is-android">
+            <h3>Android版（このページ）</h3>
+            <ul>
+              <li>ブラウザ：Firefox</li>
+              <li>方式：ユーザースクリプト方式のみ</li>
+              <li>入れる場所：Firefoxの追加機能「Tampermonkey」</li>
+            </ul>
+          </div>
+        </div>
+        <p style="font-size:14px;color:var(--muted);margin-top:8px">AndroidのChromeは、ブックマークレットもユーザースクリプトも使えません。そのためAndroid版は最初からFirefox＋Tampermonkey方式にしています。中身（在庫の確認 → カートに入れる → 決済画面へ進む）はiPhone版と同じです。</p>
+
+        <div class="warn" role="note" style="margin-top:20px">
+          <p class="warn-title">設定の前に、必ずお読みください</p>
+          <p>設定で分からないところがあった場合は、まずこのページの手順と「よくある質問」「よくあるエラーと対処法」をよくお読みいただき、ご自身で解決をお試しください。</p>
+          <p>このツールは、個別サポートをお付けしない代わりに、格安価格で提供しています。どうしても解決できない場合のみ、お問い合わせください。</p>
+        </div>
+
+        <!-- ① 設定 -->
+        <details class="acc" open>
+          <summary>① 設定する（最初の1回だけ）</summary>
+          <p style="margin:10px 0 4px">上から順に進めれば、設定が終わります。途中で分からなくなったら、④の「よくあるエラーと対処法」を見てください。</p>
+          <div class="callout">
+            <p><b>まず、このページをFirefoxで開いてください。</b><br>
+            ThreadsなどのSNSアプリの中で開いている場合は、このページのリンクをコピーして、Firefoxのアドレスバーに貼って開き直してください。これ以降の手順は、すべてFirefoxの中で行います。</p>
+          </div>
+          <p style="margin:10px 0 4px">「<b>スクリプト</b>」とは、このツールの本体ファイルのことです。手順4でFirefoxに入れると、ツールが動くようになります。</p>
+          <ol class="steps">
+            <li><b>ブラウザ「Firefox」を入れる</b>
+              <ul class="sub">
+                <li>Google Playで「<a href="https://play.google.com/store/apps/details?id=org.mozilla.firefox" target="_blank" rel="noopener">Firefox</a>」（無料）をインストールします</li>
+                <li>いつも使っているChromeでは動きません</li>
+                <li>入れたらFirefoxを開いて、このページのリンクをコピーし、Firefoxのアドレスバーに貼って開き直してください</li>
+              </ul>
+            </li>
+
+            <li><b>Firefoxに「Tampermonkey」を入れる</b>
+              <ul class="sub">
+                <li>下のボタンを押して、FirefoxでTampermonkeyの公式ページを開きます</li>
+                <li>ページの「<b>Firefoxへ追加</b>」を押します（ページが英語表示の場合は「<b>Add to Firefox</b>」と表示されます）</li>
+                <li>確認画面が出たら「<b>追加</b>」を押します。これでTampermonkeyが入ります</li>
+                <li>メニューの「拡張機能」の一覧から探して追加することもできます</li>
+                <li><b>Tampermonkeyは「設定」の画面の中にはありません。</b>入れたあとに開くときは、メニューの「拡張機能」から開きます</li>
+                <li>検索で出てくる「Userscript.Zone」などのページは使いません。この手順だけで入ります</li>
+              </ul>
+              <a class="btn-sub" href="https://addons.mozilla.org/en-US/android/addon/tampermonkey/" target="_blank" rel="noopener" style="margin-top:10px">Tampermonkeyのページを開く</a>
+            </li>
+
+            <li><b>Tampermonkeyが入ったか確認する</b>
+              <ul class="sub">
+                <li>メニュー「︙」→「拡張機能」を開いて、「Tampermonkey」が<b>有効</b>になっているか確認します</li>
+                <li>無効になっていたら、Tampermonkeyのスイッチをオンにしてください</li>
+                <li>ここまでで、スクリプトを入れる準備は終わりです</li>
+              </ul>
+            </li>
+
+            <li><b>スクリプトを入れる</b>
+              <ul class="sub">
+                <li>下のボタンを押します（このページがFirefoxで開けていることが前提です）</li>
+                <li><b>インストールの確認画面が出たら：</b>「<b>インストール</b>」を押すのが正常です。これでスクリプトが入ります（ファイルアプリで移動する作業はありません）</li>
+                <li><b>コードの文字がずらっと表示されたら：</b>Firefox以外で開いているサインです。このページをFirefoxで開き直してから、もう一度ボタンを押してください</li>
+                <li><b>何も起きなかったら：</b>ページを再読み込みして、もう一度ボタンを押してください</li>
+                <li>終わったら、メロジョイのストアをFirefoxで開いて、監視パネルが出るか確認してください（次の手順5でも確認します）</li>
+              </ul>
+              <div class="pw-gate" id="pwGate">
+                <p>スクリプトを入れるにはパスワードが必要です。パスワードは購入時のメッセージでお知らせしています。</p>
+                <div class="pw-row">
+                  <input class="pw-input" id="pwInput" type="password" inputmode="text" autocomplete="off" placeholder="パスワードを入力" aria-label="パスワード">
+                  <button class="pw-btn" id="pwBtn" type="button">ロック解除</button>
+                </div>
+                <p class="pw-msg" id="pwMsg" role="status" aria-live="polite"></p>
+              </div>
+              <a class="btn btn-locked" id="dlBtn" data-href="https://dulcet-nasturtium-187d68.netlify.app/mellojoy_android.user.js">スクリプトを入れる（ロック中）</a>
+              <p class="pw-msg" id="dlMsg" role="status" aria-live="polite"></p>
+              <div class="note" style="margin-top:10px"><b>どうしても入れられないときは、メールでご連絡ください。</b>一番下のアドレスへご連絡ください。</div>
+            </li>
+
+            <li><b>ストアを開いて、パネルが出るか確認する</b>
+              <ul class="sub">
+                <li>Firefoxで公式ストアを開くと、パネルが自動で出ます</li>
+              </ul>
+              <div class="url-row">
+                <span class="url-box">https://www.mellojoyjapan.com</span>
+                <button class="copy-btn" id="copyStoreBtn" type="button">URLをコピー</button>
+              </div>
+              <ul class="sub">
+                <li>画面の上に黒いパネルが出ていればOKです。出ないときは、ページを再読み込みしてください。それでも出ないときは④の「パネルが出ない」を見てください</li>
+              </ul>
+            </li>
+
+            <li>
+              <div class="final-step">
+                <p><b>初回だけ：ガイドを読んで「音をテスト」を押す</b></p>
+                <ul class="sub">
+                  <li>初めてのときだけ使い方ガイドが出るので「つぎへ」で読みます（あとから「使い方」ボタンでも見られます）</li>
+                  <li>音と声は、画面を1回タップしてから出ます（ブラウザの決まり）。パネルが出たら画面をタップして、「音をテスト」で確認してください</li>
+                </ul>
+              </div>
+            </li>
+          </ol>
+        </details>
+
+        <!-- ② 使い方 -->
+        <details class="acc">
+          <summary>② 使い方（当日の12時前）</summary>
+          <div class="callout">
+            <p><b>購入確率が上がる4つのアドバイス</b><br>
+            1. 12時前に狙う商品を定める<br>
+            2. 事前にサイトのログインを済ませておく<br>
+            3. カードの番号をコピーしておく<br>
+            4. 監視スタートは11:59:55に押す</p>
+          </div>
+          <p style="margin:10px 0 4px"><b>始める前に：</b>カートを空にして、ログインを済ませてください。</p>
+          <ol class="steps">
+            <li><b>Firefoxでストアのページを開く</b><span class="tag tag-manual">手動です</span>
+              <ul class="sub"><li>開くだけでパネルが自動で出ます。前回の設定（キーワード・監視時間）は残っています</li></ul></li>
+            <li><b>画面を1回タップして「音をテスト」を押す</b><span class="tag tag-manual">手動です</span>
+              <ul class="sub"><li>タップしていないと音と声が出ません。聞こえないときはマナーモードと音量を確認してください</li></ul></li>
+            <li><b>狙う商品のキーワードを入れる</b><span class="tag tag-manual">手動です</span>
+              <ul class="sub">
+                <li>狙いは1つです。売り切れていたときに代わりに入れる第2希望も入れられます（両方空欄なら、在庫がある最初の1商品が対象になります）</li>
+                <li>入れ方は③の「キーワードの入れ方」を先に読んでください。商品名に含まれていない言葉を入れると、在庫が出ても反応しません</li>
+              </ul></li>
+            <li><b>監視時間を選ぶ</b><span class="tag tag-manual">手動です</span>
+              <ul class="sub"><li>10〜60分（最初は30分）から選びます</li></ul></li>
+            <li><b>11:59:55に「監視をはじめる」を押す</b><span class="tag tag-manual">手動です</span>
+              <ul class="sub"><li>キーワードが空欄だと全商品モードになり、確認のため2回押す必要があります。狙いが決まっている方は、必ずキーワードを入れてください</li></ul></li>
+            <li><b>在庫を自動で確認する</b><span class="tag tag-auto">自動で対応</span>
+              <ul class="sub"><li>約1秒間隔で確認します。リロードは不要です。間隔は変更できます（③参照）</li></ul></li>
+            <li><b>カートに入れて決済画面へ進む</b><span class="tag tag-auto">自動で対応</span>
+              <ul class="sub"><li>在庫が見つかったらカートに入れて、決済画面へ自動で進みます</li></ul></li>
+            <li><b>順番待ちの見張りが始まる</b><span class="tag tag-auto">自動で対応</span>
+              <ul class="sub"><li>決済・順番待ちの画面では、画面の変化を音・声・タイトル変更で知らせます。順番待ちの画面は開いたままにしてください</li></ul></li>
+            <li><b>支払い画面になったら、自分で支払う</b><span class="tag tag-manual">手動です</span>
+              <ul class="sub"><li>支払い画面に変わると、音・声・タイトル変更で知らせます。<b>カード入力と支払いは自分で操作してください</b>（自動では支払いません）</li></ul></li>
+          </ol>
+          <div class="note"><ul>
+            <li>監視中はFirefoxを開いたままにしてください。別アプリに切り替えたり画面を消したりすると、その間は監視できません（Androidは使っていないアプリを止めることがあります）</li>
+            <li>監視中は、スマホの「電池の最適化」や節電モードでFirefoxが止められないよう、画面をつけたままにしておくのが確実です</li>
+            <li>「かくす」は隠すだけです（監視は続きます）。止めるときは「とめる」を押してください</li>
+            <li>再読み込みでパネルが消えても、ストアを開き直せば出ます。監視時間内なら自動で再開します（キーワードを入れていた場合のみ）</li>
+          </ul></div>
+          <div class="warn" role="alert">
+            <p class="warn-title">カートに入っても、在庫は確保されません</p>
+            <p>順番待ちの間に売り切れることがあります。支払いまで済んで初めて購入完了です。順番待ちの画面では戻る・更新をしないでください。前日からカートに入っている商品も一緒に購入されます。</p>
+          </div>
+        </details>
+
+        <!-- ③ FAQ -->
+        <details class="acc">
+          <summary>③ よくある質問</summary>
+
+          <details class="err"><summary class="sym">Chromeでは使えますか？</summary>
+            <p>使えません。AndroidのChromeはユーザースクリプトに対応していないためです。必ずFirefoxで開いてください。いつものChromeにストアのブックマークがあっても、監視はFirefoxの方で始めてください。</p></details>
+
+          <details class="err"><summary class="sym">キーワードの入れ方を教えてください</summary>
+            <p>キーワードは、入れた文字が<b>そのままの並びで商品名に含まれているか</b>を探す仕組みです。商品名の一部を、そのまま入れてください。</p>
+            <p>2つの言葉を並べても、それぞれ別々に探すわけではありません。組み合わせでの絞り込みはできません。たとえば「豆腐 ムースクリーム」と入れてもヒットしません。実際の商品名は「モメンドウフ」で、商品名に「豆腐」という文字が入っていないためです。この場合は「モメンドウフ」と入れてください。</p>
+            <p>短すぎる言葉（テクスチャの名前だけなど）を入れると、同じ言葉を含む商品が全部対象になります。</p></details>
+
+          <details class="err"><summary class="sym">色やテクスチャは指定できますか？</summary>
+            <p>指定できません。ムースクリームとクリーミークリームのように、同じ商品の中の種類違い（バリエーション）は、キーワードでは選べません。商品自体はカートに入りますが、種類は在庫のある方が入ります。色も同じ仕組みで、選べません。</p>
+            <p>種類違いの両方がカートに入ることもありません。入るのは片方だけです。</p></details>
+
+          <details class="err"><summary class="sym">第2希望とは何ですか？</summary>
+            <p>第1希望が売り切れていたときに、代わりに入れる商品です。第1希望と第2希望の両方が買えるわけではありません。買うのは1商品だけです。</p></details>
+
+          <details class="err"><summary class="sym">監視間隔（監視秒数）は変えられますか？</summary>
+            <p>変えられます（はじめは約1秒）。Tampermonkeyの中で、数字を1か所だけ書き換えます。</p>
+            <ol>
+              <li>Firefoxのメニュー「︙」→「拡張機能」→「Tampermonkey」を開きます</li>
+              <li>「管理画面（ダッシュボード）」を開いて、「メロジョイ監視」を選びます</li>
+              <li>検索で「POLL_MS」を探します（「監視間隔」と書いてある行です）</li>
+              <li><code class="inl">var POLL_MS = 1000;</code> の数字を変えます（500＝0.5秒、2000＝2秒）</li>
+              <li>保存して、ストアのページを再読み込みします</li>
+            </ol>
+            <p>短くしすぎるとストア側の制限にかかりやすくなります。困ったときは1000に戻してください。</p>
+            <p>なお、監視を始めるタイミング自体はこの数字とは別です。12時の販売では、11:59:55に「監視をはじめる」を押してください。</p></details>
+
+          <details class="err"><summary class="sym">支払いまで自動ですか？</summary>
+            <p>いいえ。自動なのはカートに入れて決済画面へ進むまでです。支払いは自分で行ってください。</p></details>
+
+          <details class="err"><summary class="sym">カートに入れば買えたことになりますか？</summary>
+            <p>なりません。在庫は確保されず、順番待ちの間に売り切れることがあります。</p></details>
+
+          <details class="err"><summary class="sym">更新版が出たら、どうやって入れ替えますか？</summary>
+            <p>Tampermonkeyの管理画面で古いスクリプトを削除してから、手順4のボタンで新しいスクリプトを入れ直してください。名前が同じスクリプトが2つ入っていると、古い方が動くことがあります。</p></details>
+
+          <details class="err"><summary class="sym">iPhone版と両方持てますか？</summary>
+            <p>端末ごとに設定が要ります。このページはAndroid版専用です。iPhoneではiPhone版の設定ページの手順で設定してください。</p></details>
+        </details>
+
+        <!-- ④ エラー -->
+        <details class="acc">
+          <summary>④ よくあるエラーと対処法</summary>
+          <div class="warn" role="alert">
+            <p class="warn-title">まずここで確認してください</p>
+            <p>分からなければ、エラーの文面をChatGPTなどのAIに貼って聞くのもおすすめです。それでも使えない場合は、エラー画面のスクショを送れば返金します。</p>
+          </div>
+
+          <details class="err"><summary class="sym">パネルが出ない</summary>
+            <p>次の順で確認してください。</p>
+            <ol>
+              <li>ストアを<b>Firefox</b>で開いているか（Chromeやアプリ内ブラウザでは出ません）</li>
+              <li>ページを再読み込みする（スクリプトを入れたあと、開いたままのページには出ません）</li>
+              <li>メニュー「︙」→「拡張機能」で、Tampermonkeyが有効になっているか</li>
+              <li>Tampermonkeyの管理画面で、「メロジョイ監視」のスイッチがオンになっているか</li>
+              <li>商品ページを開いて、出るか確認する</li>
+              <li>それでも出ないときは、Tampermonkeyの管理画面でスクリプトを削除して、手順4から入れ直す</li>
+            </ol></details>
+
+          <details class="err"><summary class="sym">手順4のボタンを押しても、インストール画面が出ない</summary>
+            <p>まず、手順4に書いてある「ボタンを押したあとの分かれ道」を確認してください。それでも出ないときは、次の順で確認してください。</p>
+            <ol>
+              <li>Tampermonkeyが入っていて、有効になっているか（手順2・3）</li>
+              <li>Firefoxを一度閉じて開き直してから、もう一度ボタンを押す</li>
+              <li>それでもダメなら、一番下のアドレスへメールください</li>
+            </ol></details>
+
+          <details class="err"><summary class="sym">音や声が鳴らない</summary>
+            <p>画面を1回タップしてから出ます（ブラウザの決まり）。パネルが出たらタップして「音をテスト」で確認してください。鳴らないときは音量とマナーモードを確認し、監視中はFirefoxを開いたままにしてください。</p></details>
+
+          <details class="err"><summary class="sym">監視が途中で止まっているように見える</summary>
+            <p>Androidは、画面を消したり別アプリに切り替えたりすると、Firefoxの動きを止めることがあります。監視中は画面をつけたまま、Firefoxを前面にしておいてください。止まっていたときは、ストアを開き直せばパネルが出て、監視時間内なら自動で再開します（キーワードを入れていた場合のみ）。</p></details>
+
+          <details class="err"><summary class="sym">監視中にパネルが消えた</summary>
+            <p>ストアを開き直せば出ます。監視時間内なら自動で再開します（全商品モードのときは、もう一度「監視をはじめる」を押してください）。</p></details>
+
+          <details class="err"><summary class="sym">いつもと違うパネルが出る</summary>
+            <p>決済・順番待ちの画面では「順番待ちの見張り」になるのが正常です。ツール経由で進んだ場合は自動で始まります。始まらなかったときだけ「見張りをはじめる」を押してください。</p></details>
+
+          <details class="err"><summary class="sym">順番待ちの見張りが途中で終わる</summary>
+            <p>画面が切り替わるタイプの順番待ちでは、その時点で終わることがあります。順番待ちの間は画面を開いたままにしてください。</p></details>
+
+          <details class="err"><summary class="sym">決済で「10000: Payment is declined」と出る</summary>
+            <p>支払いが拒否されたエラーで、ツールの不具合ではありません。次の順で試してください。</p>
+            <ol><li>キャッシュを消して注文し直す</li><li>別のブラウザ・端末で試す</li><li>支払い方法を変える</li><li>カード会社に確認する</li></ol></details>
+
+          <details class="err"><summary class="sym">決済ページで「Expired link」と出る</summary>
+            <p>決済ページの期限切れです（ツールとは関係ありません）。開き直すと直ることが多いです。</p></details>
+
+          <details class="err"><summary class="sym">ストアで「Too Many Requests」と出る</summary>
+            <p>アクセス集中によるストア側の制限です。少し待って開き直してください。</p></details>
+
+          <details class="err"><summary class="sym">「取得できませんでした」と出る</summary>
+            <p>短時間の繰り返し操作で弾かれた可能性があります（アカウント停止ではありません）。1回だけならそのまま続けてOKです。</p>
+            <p>何度も出るときは、開き直す／商品を変える／Wi-Fiとモバイル回線を切り替える／キャッシュを消す、の順で試してください。</p></details>
+
+          <details class="err"><summary class="sym">古いパネルが出る</summary>
+            <p>古いスクリプトがTampermonkeyに残っているためです。管理画面で古いものを削除して、最新のものだけを残してください。</p></details>
+
+          <details class="err"><summary class="sym">支払いまで進んだのに、注文がキャンセルされた</summary>
+            <p>注文が短時間に集中すると、実際の在庫数を超えて注文が確定することがあり、在庫超過分はストアのシステムで自動キャンセル・自動返金されます。手動購入でもキャンセル例があります。</p></details>
+
+          <details class="err"><summary class="sym">設定ページが開けないと出る</summary>
+            <p>アプリ内ブラウザで開いたためです。リンクをコピーして、Firefoxのアドレスバーに貼って開いてください。</p></details>
+        </details>
+
+        <div class="divider" aria-hidden="true"><span></span></div>
+        <div class="contact">
+          <p class="contact-title">お問い合わせ</p>
+          <p>スクリプトがどうしても入れられないときは、メールでご連絡ください。</p>
+          <p>ツール自体が使えない場合は、使えない画面のスクショを添えて、購入したときのDMかメールへご連絡ください。返金はツール自体が使えない場合のみです（売り切れ・ストア側の制限は対象外）。</p>
+          <div class="url-row">
+            <span class="url-box" style="font-family:var(--font)">sabisaba@muse.ai</span>
+            <button class="copy-btn" id="copyMailBtn" type="button">アドレスをコピー</button>
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+    <script>
+      function mjCopy(text, btn, label){
+        var done = function(){
+          var old = btn.textContent;
+          btn.textContent = 'コピーしました ✓';
+          setTimeout(function(){ btn.textContent = label; }, 2000);
+        };
+        if(navigator.clipboard && navigator.clipboard.writeText){
+          navigator.clipboard.writeText(text).then(done).catch(done);
+        } else { done(); }
+      }
+      document.getElementById('copyMailBtn').addEventListener('click', function(){
+        mjCopy('sabisaba@muse.ai', this, 'アドレスをコピー');
+      });
+      document.getElementById('copyStoreBtn').addEventListener('click', function(){
+        mjCopy('https://www.mellojoyjapan.com', this, 'URLをコピー');
+      });
+      function mjTryUnlock(){
+        var input = document.getElementById('pwInput');
+        var msg = document.getElementById('pwMsg');
+        var btn = document.getElementById('dlBtn');
+        if(!input || !btn) return;
+        if(input.value === 'happy'){
+          btn.classList.remove('btn-locked');
+          btn.setAttribute('href', btn.getAttribute('data-href'));
+          btn.textContent = 'スクリプトを入れる';
+          if(msg){ msg.textContent = 'ロックを解除しました。下のボタンを押してください。'; msg.className = 'pw-msg ok'; }
+          input.disabled = true;
+          var b = document.getElementById('pwBtn');
+          if(b){ b.disabled = true; b.textContent = '解除済み'; b.style.opacity = '.6'; }
+        } else {
+          if(msg){ msg.textContent = 'パスワードが違います'; msg.className = 'pw-msg err'; }
+        }
+      }
+      document.getElementById('pwBtn').addEventListener('click', mjTryUnlock);
+      document.getElementById('pwInput').addEventListener('keydown', function(e){
+        if(e.key === 'Enter'){ e.preventDefault(); mjTryUnlock(); }
+      });
+    </script>
+  </body>
+</html>
