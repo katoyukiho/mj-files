@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         メロジョイ監視 Pro（Android版）
 // @namespace    sabichan.mellojoy
-// @version      2026-12-05-android-pro2
+// @version      2026-12-05-android-pro3
 // @description  メロジョイ公式ストアの在庫を監視します。1商品目がカートに入ったら決済画面へ進み、進んだあとに残りの商品を順番待ちの間に追加します（Android・Firefox用）。
 // @match        *://www.mellojoyjapan.com/*
 // @match        *://mellojoyjapan.com/*
@@ -10,7 +10,7 @@
 // ==/UserScript==
 
 (function () {
-var VERSION = '2026-12-05-android-pro2';
+var VERSION = '2026-12-05-android-pro3';
 var POLL_MS = 1000;
 var OLD = document.getElementById('mj-snipe-panel');
 if (OLD) {
@@ -420,7 +420,7 @@ panel.innerHTML =
 '<div style="font-weight:700;font-size:16px;margin-bottom:8px">メロジョイ監視 Pro（Android版）</div>' +
 rowHtml +
 '<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">' +
-'<label>監視時間 <select id="mj-mins" style="padding:6px;border-radius:6px;border:0;background:#fff;color:#111"><option>10分</option><option>20分</option><option selected>30分</option><option>40分</option><option>50分</option><option>60分</option></select></label>' +
+'<label>監視時間 <select id="mj-mins" style="padding:6px;border-radius:6px;border:0;background:#fff;color:#111"><option>10分</option><option>20分</option><option selected>30分</option></select></label>' +
 '</div>' +
 '<div style="display:flex;gap:8px;margin-bottom:8px">' +
 '<button id="mj-test" style="flex:1;padding:8px;border:0;border-radius:8px;background:#555;color:#fff">音をテスト</button>' +
@@ -841,7 +841,7 @@ if (!pActx) { try { pActx = new (window.AudioContext || window.webkitAudioContex
 if (pActx && pActx.state === 'suspended') { pActx.resume();}
 var rows = readRows();
 var mins = parseInt(document.getElementById('mj-mins').value, 10);
-if (!(mins >= 10 && mins <= 60)) mins = 30;
+if (!(mins >= 10 && mins <= 30)) mins = 30;
 var tg = buildTargets(rows);
 if (tg.length === 0 &&!emptyArmed) {
 emptyArmed = true;
