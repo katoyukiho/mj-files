@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         メロジョイ監視 Pro（Android版）
 // @namespace    sabichan.mellojoy
-// @version      2026-12-04-android-pro1
+// @version      2026-12-05-android-pro2
 // @description  メロジョイ公式ストアの在庫を監視します。1商品目がカートに入ったら決済画面へ進み、進んだあとに残りの商品を順番待ちの間に追加します（Android・Firefox用）。
 // @match        *://www.mellojoyjapan.com/*
 // @match        *://mellojoyjapan.com/*
@@ -10,7 +10,7 @@
 // ==/UserScript==
 
 (function () {
-var VERSION = '2026-12-04-android-pro1';
+var VERSION = '2026-12-05-android-pro2';
 var POLL_MS = 1000;
 var OLD = document.getElementById('mj-snipe-panel');
 if (OLD) {
@@ -33,13 +33,11 @@ panel.innerHTML =
 '<button id="mj-w-stop" style="flex:1;padding:10px;border:0;border-radius:8px;background:#555;color:#fff">とめる</button>' +
 '<button id="mj-w-close" style="padding:10px;border:0;border-radius:8px;background:#333;color:#fff">とめて閉じる</button>' +
 '</div>' +
-'<button id="mj-w-resume" style="display:none;width:100%;padding:10px;border:0;border-radius:8px;background:#2e7d32;color:#fff;font-weight:700;margin-bottom:8px">ストアに戻って監視を再開</button>' +
 '<div id="mj-w-status" style="display:none;background:#000;border-radius:6px;padding:6px 8px;margin-bottom:8px;font-size:12px;color:#ccc">状況：</div>' +
 '<div id="mj-w-log" style="background:#000;border-radius:6px;padding:8px;height:110px;overflow:auto;font-size:12px;white-space:pre-wrap"></div>';
 document.body.appendChild(panel);
 
 var logEl = document.getElementById('mj-w-log');
-var resumeBtn = document.getElementById('mj-w-resume');
 var startBtn = document.getElementById('mj-w-start');
 var watching = false, alerting = false, wasQueue = false, lastMins = null, unknownLogged = false;
 var watchTimer = null, alertTimer = null, actx = null;
@@ -99,7 +97,6 @@ var QUEUE_WORDS = ['お待ちください', '順番待ち', 'お並びいただ'
 var PAY_WORDS = ['クレジットカード', 'カード番号', 'お支払い', '注文を確定', '支払い方法', '今すぐ支払う'];
 var SOLD_WORDS = ['売り切れました', 'カートから削除', '在庫切れ', '在庫がありません', '売り切れ'];
 function hasAny(t, arr) { for (var i = 0; i < arr.length; i++) { if (t.indexOf(arr[i])!== -1) return true;} return false;}
-function showResume() { resumeBtn.style.display = 'block';}
 var alertKind = 'info';
 var alertReason = '';
 function startAlert(reason, kind) {
@@ -122,7 +119,7 @@ try { t = pageText();} catch (e) { return;}
 var q = hasAny(t, QUEUE_WORDS);
 var p = hasAny(t, PAY_WORDS);
 var so = hasAny(t, SOLD_WORDS) || t.toLowerCase().indexOf('sold out')!== -1;
-if (so) { showResume(); startAlert('順番待ちの間に売り切れました', 'sold'); return;}
+if (so) { startAlert('順番待ちの間に売り切れました', 'sold'); return;}
 if (p &&!q) { startAlert('支払い画面になりました', 'pay'); return;}
 if (q) {
 wasQueue = true;
@@ -379,13 +376,9 @@ document.getElementById('mj-w-close').onclick = function () { stopWatch(); panel
 document.addEventListener('visibilitychange', function () { if (!document.hidden) { if (watching) keepAwake(); check();}});
 wlog('順番待ちの見張りです。ツールから決済に進んだ場合は、自動ではじまります');
 huntStatus();
-resumeBtn.onclick = function () {
-try { sessionStorage.setItem('mj-autoresume', '1');} catch (e) {}
-location.href = '/';
-};
 try {
 var t0 = pageText();
-if (hasAny(t0, SOLD_WORDS) || t0.toLowerCase().indexOf('sold out')!== -1) { showResume(); wlog('売り切れの画面のようです。「ストアに戻って監視を再開」を押すと、前回の設定のまま監視に戻れます');}
+if (hasAny(t0, SOLD_WORDS) || t0.toLowerCase().indexOf('sold out')!== -1) { wlog('売り切れの画面のようです');}
 else if (hasAny(t0, PAY_WORDS) &&!hasAny(t0, QUEUE_WORDS)) { wlog('すでに支払い画面のようです');}
 } catch (e) {}
 // ユーザースクリプト版：ツールから決済に進んだ直後なら、見張りを自動ではじめる
@@ -875,25 +868,6 @@ try {
 if (!localStorage.getItem('mj-pro-guide-v20')) {
 localStorage.setItem('mj-pro-guide-v20', '1');
 showGuide();
-}
-} catch (e) {}
-
-// 売り切れ画面の「監視を再開」から戻ってきたときは、前回の設定を入れて自動で監視をはじめる
-try {
-if (sessionStorage.getItem('mj-autoresume') === '1') {
-sessionStorage.removeItem('mj-autoresume');
-var saved = null;
-try { saved = JSON.parse(sessionStorage.getItem('mj-watch-settings') || 'null');} catch (e) {}
-if (saved && saved.rows) {
-fillRows(saved.rows);
-document.getElementById('mj-mins').value = (saved.mins || 30) + '分';
-if (buildTargets(saved.rows).length > 0) {
-log('売り切れからの再開：前回の設定で監視をはじめます');
-doStart();
-} else {
-log('前回の設定を入れました。確認して「監視をはじめる」を押してください');
-}
-}
 }
 } catch (e) {}
 
