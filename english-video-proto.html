@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>動画で英語学習（試作）</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; background: #faf7f2; color: #2b2620; line-height: 1.6; }
+  header { padding: 18px 16px 10px; max-width: 860px; margin: 0 auto; }
+  header h1 { font-size: 20px; }
+  header p { font-size: 12px; color: #8a7f70; margin-top: 2px; }
+  main { max-width: 860px; margin: 0 auto; padding: 0 16px 40px; }
+  .tabs { display: flex; gap: 8px; margin: 10px 0 14px; }
+  .tab { flex: 1; padding: 9px; border: 1px solid #ddd2c2; background: #fff; border-radius: 10px; font-size: 14px; cursor: pointer; }
+  .tab.active { background: #2b2620; color: #fff; border-color: #2b2620; }
+  .lesson-card { background: #fff; border: 1px solid #e7ddcd; border-radius: 12px; padding: 14px; margin-bottom: 10px; cursor: pointer; }
+  .lesson-card:active { background: #f3ecdf; }
+  .lesson-card .t { font-size: 15px; font-weight: 700; }
+  .lesson-card .m { font-size: 12px; color: #8a7f70; margin-top: 2px; }
+  .player-wrap { position: relative; width: 100%; padding-top: 56.25%; background: #000; border-radius: 12px; overflow: hidden; }
+  .player-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .now-sub { background: #fff; border: 1px solid #e7ddcd; border-radius: 12px; padding: 14px; margin-top: 10px; min-height: 96px; }
+  .now-sub .en { font-size: 17px; font-weight: 700; line-height: 1.5; }
+  .now-sub .ja { font-size: 14px; color: #5c554b; margin-top: 6px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .controls button { padding: 7px 10px; font-size: 13px; border: 1px solid #ddd2c2; background: #fff; border-radius: 999px; cursor: pointer; }
+  .controls button.on { background: #e8873a; border-color: #e8873a; color: #fff; }
+  .lines { margin-top: 12px; }
+  .line { background: #fff; border: 1px solid #eee4d3; border-radius: 10px; padding: 10px 12px; margin-bottom: 6px; cursor: pointer; }
+  .line.current { border-color: #e8873a; background: #fdf3e7; }
+  .line .en { font-size: 14px; font-weight: 600; }
+  .line .ja { font-size: 12.5px; color: #6b6257; margin-top: 2px; }
+  .line .row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .save-btn { flex: none; border: none; background: none; font-size: 16px; cursor: pointer; color: #c9bda6; padding: 0 2px; }
+  .save-btn.saved { color: #e8873a; }
+  .back { display: inline-block; margin: 4px 0 10px; font-size: 14px; color: #b05f14; background: none; border: none; cursor: pointer; padding: 0; }
+  .hidden { display: none; }
+  .quiz-q { background: #fff; border: 1px solid #e7ddcd; border-radius: 12px; padding: 16px; }
+  .quiz-q .en { font-size: 16px; font-weight: 700; margin-bottom: 12px; }
+  .choice { display: block; width: 100%; text-align: left; padding: 11px 12px; margin-bottom: 8px; border: 1px solid #ddd2c2; background: #fff; border-radius: 10px; font-size: 14px; cursor: pointer; }
+  .choice.correct { background: #e5f4e3; border-color: #5da653; }
+  .choice.wrong { background: #fbe7e7; border-color: #d66; }
+  .note { font-size: 11.5px; color: #8a7f70; margin-top: 22px; border-top: 1px solid #e7ddcd; padding-top: 10px; }
+  .empty { font-size: 14px; color: #8a7f70; padding: 16px 4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>動画で英語学習（試作）</h1>
+  <p>YouTube埋め込み＋日英字幕で学ぶ、Web版の試作です</p>
+</header>
+<main>
+  <div class="tabs">
+    <button class="tab active" id="tab-lessons">レッスン</button>
+    <button class="tab" id="tab-saved">保存したフレーズ</button>
+    <button class="tab" id="tab-quiz">クイズ</button>
+  </div>
+
+  <section id="view-list">
+    <div id="lesson-list"></div>
+  </section>
+
+  <section id="view-player" class="hidden">
+    <button class="back" id="btn-back">← レッスン一覧へ</button>
+    <div class="player-wrap"><div id="player"></div></div>
+    <div class="now-sub">
+      <div class="en" id="now-en">再生すると字幕がここに出ます</div>
+      <div class="ja" id="now-ja"></div>
+    </div>
+    <div class="controls">
+      <button id="btn-prev">前の文</button>
+      <button id="btn-repeat-line">この文をリピート</button>
+      <button id="btn-next">次の文</button>
+      <button data-rate="0.75">0.75倍</button>
+      <button data-rate="1" class="on">1倍</button>
+      <button data-rate="1.25">1.25倍</button>
+      <button id="btn-submode">字幕：日英</button>
+    </div>
+    <div class="lines" id="lines"></div>
+  </section>
+
+  <section id="view-saved" class="hidden">
+    <div id="saved-list"></div>
+  </section>
+
+  <section id="view-quiz" class="hidden">
+    <div id="quiz-box"></div>
+  </section>
+
+  <p class="note">権利について：動画はYouTubeの公式埋め込みで再生しており、動画の権利は各権利者に帰属します。当サービスが提供するのは字幕データと学習機能のみです。権利者から申立てがあった場合は、該当レッスンを速やかに取り下げます。</p>
+</main>
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+const LESSONS = [{"endAt": 141, "id": "jobs", "level": "中級", "lines": [{"en": "Thank you. I'm honored to be with you today for your commencement from one of the finest universities in the world.", "end": 37.4, "ja": "ありがとうございます。本日、世界最高の大学のひとつであるこの大学の卒業式に、皆さんとご一緒できることを光栄に思います。", "start": 26.1}, {"en": "Truth be told, I never graduated from college, and this is the closest I've ever gotten to a college graduation.", "end": 46.9, "ja": "実を言うと、私は大学を卒業していません。そして、大学の卒業式にこれほど近づいたのは、これが初めてです。", "start": 37.4}, {"en": "Today I want to tell you three stories from my life. That's it. No big deal. Just three stories.", "end": 57.8, "ja": "今日は、私の人生から3つの話をしたいと思います。それだけです。大したことではありません。たった3つの話です。", "start": 46.9}, {"en": "The first story is about connecting the dots. I dropped out of Reed College after the first six months, but then stayed around as a drop-in for another 18 months or so before I really quit.", "end": 66.9, "ja": "最初の話は「点と点をつなぐこと」についてです。私はリード大学を最初の6か月で中退しましたが、その後も18か月ほど聴講生として居続け、それから本当に辞めました。", "start": 57.8}, {"en": "So why did I drop out? It started before I was born. My biological mother was a young, unwed graduate student, and she decided to put me up for adoption.", "end": 77.4, "ja": "では、なぜ中退したのか。それは私が生まれる前から始まっていました。私の実の母は若い未婚の大学院生で、私を養子に出すことに決めました。", "start": 66.9}, {"en": "She felt very strongly that I should be adopted by college graduates, so everything was all set for me to be adopted at birth by a lawyer and his wife.", "end": 88.2, "ja": "彼女は、私は大学卒業者のもとに養子に行くべきだと強く考えていました。そこで、生まれたらすぐに弁護士とその妻の養子になる手はずが、すべて整っていました。", "start": 77.4}, {"en": "Except that when I popped out, they decided at the last minute that they really wanted a girl.", "end": 99.4, "ja": "ところが、私が生まれてみると、彼らは土壇場で「やっぱり女の子がいい」と言い出したんです。", "start": 88.2}, {"en": "So my parents, who were on a waiting list, got a call in the middle of the night asking, 'We've got an unexpected baby boy. Do you want him?' They said, 'Of course.'", "end": 109.8, "ja": "そこで、待機リストに載っていた私の両親に真夜中に電話がかかってきました。「予定外の男の子が生まれたんですが、いかがですか？」と。両親は「もちろん」と答えました。", "start": 99.4}, {"en": "My biological mother found out later that my mother had never graduated from college and that my father had never graduated from high school.", "end": 119.2, "ja": "実の母は後になって、私の母が大学を卒業しておらず、父は高校も卒業していないことを知りました。", "start": 109.8}, {"en": "She refused to sign the final adoption papers. She only relented a few months later when my parents promised that I would someday go to college.", "end": 130.7, "ja": "彼女は最終的な養子縁組の書類への署名を拒みました。数か月後、両親が「いつか必ず大学に行かせます」と約束して、ようやく折れたんです。", "start": 119.2}, {"en": "And 17 years later I did go to college. But I naively chose a college that was almost as expensive as Stanford.", "end": 141.3, "ja": "そして17年後、私は本当に大学に進みました。でも私は、スタンフォードとほぼ同じくらい学費の高い大学を、無知にも選んでしまったんです。", "start": 130.7}], "speaker": "Steve Jobs", "startAt": 24, "title": "スティーブ・ジョブズ スタンフォード卒業式スピーチ（冒頭）", "videoId": "UF8uR6Z6KLc"}, {"endAt": 138, "id": "urban", "level": "中級", "lines": [{"en": "So in college, I was a government major, which means I had to write a lot of papers.", "end": 19.4, "ja": "大学では政治学を専攻していました。つまり、大量のレポートを書かなければならなかったんです。", "start": 12.64}, {"en": "Now, when a normal student writes a paper, they might spread the work out a little like this.", "end": 23.87, "ja": "普通の学生がレポートを書くときは、こんなふうに作業を少しずつ分散させます。", "start": 19.42}, {"en": "So, you know -- you get started maybe a little slowly, but you get enough done in the first week that, with some heavier days later on, everything gets done, things stay civil.", "end": 34.6, "ja": "最初はゆっくりでも、1週目である程度進めておいて、後半に頑張る日を作れば、全部終わって穏やかに過ごせます。", "start": 23.89}, {"en": "And I would want to do that like that.", "end": 38.12, "ja": "僕もそうしたかったんです。", "start": 34.63}, {"en": "That would be the plan.", "end": 39.34, "ja": "それが計画でした。", "start": 38.15}, {"en": "I would have it all ready to go, but then, actually, the paper would come along, and then I would kind of do this.", "end": 46.34, "ja": "準備万端のつもりでも、いざレポートが来ると、こんなふうになってしまうんです。", "start": 39.37}, {"en": "And that would happen every single paper.", "end": 50.9, "ja": "そして、それが毎回のレポートで起きました。", "start": 46.36}, {"en": "But then came my 90-page senior thesis, a paper you're supposed to spend a year on.", "end": 57.83, "ja": "ところが、90ページの卒業論文が来ました。1年かけて書くはずの論文です。", "start": 51.64}, {"en": "And I knew for a paper like that, my normal work flow was not an option.", "end": 61.47, "ja": "そんな論文に、いつものやり方では無理だと分かっていました。", "start": 57.85}, {"en": "It was way too big a project.", "end": 62.9, "ja": "あまりに大きなプロジェクトでしたから。", "start": 61.5}, {"en": "So I planned things out, and I decided I kind of had to go something like this.", "end": 67.31, "ja": "だから計画を立てて、こんなふうに進めることにしました。", "start": 62.92}, {"en": "This is how the year would go.", "end": 69.23, "ja": "1年間の流れはこうです。", "start": 67.78}, {"en": "So I'd start off light, and I'd bump it up in the middle months, and then at the end, I would kick it up into high gear just like a little staircase.", "end": 77.68, "ja": "最初は軽く、中盤でペースを上げ、最後は一気にギアを上げる。ちょうど小さな階段のように。", "start": 69.26}, {"en": "How hard could it be to walk up the stairs?", "end": 79.77, "ja": "階段を上るくらい、簡単なはずですよね？", "start": 77.7}, {"en": "No big deal, right?", "end": 81.55, "ja": "大したことない、ですよね？", "start": 80.23}, {"en": "But then, the funniest thing happened.", "end": 84.9, "ja": "ところが、面白いことが起きました。", "start": 83.09}, {"en": "Those first few months?", "end": 86.23, "ja": "最初の数か月は？", "start": 84.92}, {"en": "They came and went, and I couldn't quite do stuff.", "end": 89.57, "ja": "何もできないまま過ぎていきました。", "start": 86.79}, {"en": "So we had an awesome new revised plan.", "end": 91.44, "ja": "そこで、素晴らしい修正計画ができました。", "start": 89.59}, {"en": "But then those middle months actually went by, and I didn't really write words,", "end": 100.73, "ja": "ところが中盤の数か月も過ぎていき、僕はほとんど何も書いていなくて、", "start": 91.46}, {"en": "and so we were here.", "end": 102.59, "ja": "気づけばこの状態でした。", "start": 100.76}, {"en": "And then two months turned into one month, which turned into two weeks.", "end": 107.72, "ja": "残り2か月は1か月になり、やがて2週間になりました。", "start": 103.5}, {"en": "And one day I woke up with three days until the deadline, still not having written a word, and so I did the only thing I could:", "end": 117.52, "ja": "ある朝目覚めると、締切まで3日で、まだ1文字も書いていませんでした。そこで、できることを1つだけやりました。", "start": 107.75}, {"en": "I wrote 90 pages over 72 hours, pulling not one but two all-nighters -- humans are not supposed to pull two all-nighters -- sprinted across campus,", "end": 128.37, "ja": "72時間で90ページを書き上げ、徹夜を1回どころか2回もして（人間は徹夜を2回もするようにできていません）、キャンパスを全力で走り、", "start": 117.54}, {"en": "dove in slow motion, and got it in just at the deadline.", "end": 131.96, "ja": "スローモーションで飛び込むように、締切ギリギリに提出しました。", "start": 128.39}, {"en": "I thought that was the end of everything.", "end": 134.0, "ja": "これで全部終わったと思いました。", "start": 131.98}, {"en": "But a week later I get a call, and it's the school.", "end": 137.1, "ja": "ところが1週間後、学校から電話がかかってきたんです。", "start": 134.03}], "speaker": "Tim Urban", "startAt": 12, "title": "先延ばし魔の頭の中（TED・冒頭）", "videoId": "arj7oStGLkU"}, {"endAt": 140, "id": "brown", "level": "中〜上級", "lines": [{"en": "So, I'll start with this: a couple years ago, an event planner called me because I was going to do a speaking event.", "end": 22.39, "ja": "まずここから始めます。数年前、あるイベント企画者から電話がありました。私が講演イベントに出ることになっていたんです。", "start": 16.86}, {"en": "And she called, and she said, \"I'm really struggling with how to write about you on the little flyer.\" And I thought, \"Well, what's the struggle?\" And she said, \"Well, I saw you speak,", "end": 32.39, "ja": "彼女は言いました。「チラシにあなたのことをどう書けばいいか、すごく悩んでいるの」。私は「何に悩むの？」と思いました。彼女は「あなたの講演を見たんだけど、", "start": 22.42}, {"en": "and I'm going to call you a researcher, I think, but I'm afraid if I call you a researcher, no one will come, because they'll think you're boring and irrelevant.\" (Laughter) And I was like, \"Okay.\"", "end": 42.92, "ja": "『研究者』と呼ぼうと思う。でも研究者と書いたら、退屈で関係ない人だと思われて、誰も来ない気がするの」（笑）。私は「なるほど」と。", "start": 32.42}, {"en": "And she said, \"But the thing I liked about your talk is you're a storyteller.\"", "end": 46.66, "ja": "彼女は言いました。「でも、あなたの話で好きなのは、あなたがストーリーテラー（語り手）だというところなの。", "start": 42.95}, {"en": "So I think what I'll do is just call you a storyteller.\" And of course, the academic, insecure part of me was like, \"You're going to call me a what?\" And she said, \"I'm going to call you a storyteller.\"", "end": 57.87, "ja": "だからストーリーテラーと呼ぶことにするわ」。もちろん、学者の世界の不安な部分が顔を出して、私は「何と呼ぶって？」と。彼女は「ストーリーテラーよ」と言いました。", "start": 46.69}, {"en": "And I was like, \"Why not 'magic pixie'?\" (Laughter) I was like, \"Let me think about this for a second.\"", "end": 66.93, "ja": "私は「『魔法の妖精』じゃダメなの？」（笑）「ちょっと考えさせて」と思いました。", "start": 57.9}, {"en": "I tried to call deep on my courage.", "end": 69.83, "ja": "勇気を深く呼び起こそうとしました。", "start": 67.29}, {"en": "And I thought, you know, I am a storyteller.", "end": 72.97, "ja": "そして思ったんです。私は確かにストーリーテラーだ、と。", "start": 69.85}, {"en": "I'm a qualitative researcher.", "end": 74.39, "ja": "私は質的研究者です。", "start": 72.99}, {"en": "I collect stories; that's what I do.", "end": 76.14, "ja": "物語を集めるのが私の仕事です。", "start": 74.42}, {"en": "And maybe stories are just data with a soul.", "end": 79.56, "ja": "そして、物語とは魂のこもったデータなのかもしれません。", "start": 76.66}, {"en": "And maybe I'm just a storyteller.", "end": 81.97, "ja": "そして私は、ただのストーリーテラーなのかもしれない。", "start": 79.58}, {"en": "And so I said, \"You know what?\"", "end": 83.65, "ja": "そこで私は言いました。「ねえ、", "start": 81.99}, {"en": "Why don't you just say I'm a researcher-storyteller.\" And she went, \"Ha ha. There's no such thing.\" (Laughter) So I'm a researcher-storyteller, and I'm going to talk to you today --", "end": 95.67, "ja": "『研究者ストーリーテラー』と書けばいいじゃない」。すると彼女は「ハハ、そんなもの存在しないわ」（笑）。私は研究者ストーリーテラーです。今日は皆さんに――", "start": 83.67}, {"en": "we're talking about expanding perception -- and so I want to talk to you and tell some stories about a piece of my research that fundamentally expanded my perception", "end": 105.34, "ja": "知覚を広げることについて話します。私の知覚を根本から広げた研究の一端について、物語を交えてお話ししたいんです。", "start": 95.7}, {"en": "and really actually changed the way that I live and love and work and parent.", "end": 109.45, "ja": "それが、私の生き方、愛し方、働き方、子育ての仕方を実際に変えました。", "start": 105.36}, {"en": "And this is where my story starts.", "end": 112.22, "ja": "私の物語はここから始まります。", "start": 110.09}, {"en": "When I was a young researcher, doctoral student, my first year, I had a research professor who said to us, \"Here's the thing, if you cannot measure it, it does not exist.\"", "end": 123.64, "ja": "若い研究者だった頃、博士課程1年目のとき、研究教授が私たちにこう言いました。「いいか、測れないものは存在しないんだ」と。", "start": 112.99}, {"en": "And I thought he was just sweet-talking me.", "end": 127.97, "ja": "私は、先生がお世辞を言っているのだと思いました。", "start": 125.37}, {"en": "I was like, \"Really?\" and he was like, \"Absolutely.\" And so you have to understand that I have a bachelor's and a master's in social work, and I was getting my Ph.D. in social work, so my entire academic career", "end": 139.06, "ja": "「本当に？」と聞くと、先生は「もちろんだ」と。理解してほしいのですが、私はソーシャルワークで学士と修士を取り、博士課程もソーシャルワークでした。つまり私の学問人生のすべてが――", "start": 128.34}], "speaker": "Brené Brown", "startAt": 16, "title": "脆弱性の力（TED・冒頭）", "videoId": "iCvmsMzlF7o"}];
+let player = null, playerReady = false, current = null, curIdx = -1;
+let repeatLine = false, subMode = 'both'; // both | en | off
+let timer = null;
+
+const $ = id => document.getElementById(id);
+const saved = JSON.parse(localStorage.getItem('evp_saved') || '[]');
+const saveKey = (lid, i) => lid + ':' + i;
+function isSaved(lid, i) { return saved.includes(saveKey(lid, i)); }
+function toggleSave(lid, i) {
+  const k = saveKey(lid, i);
+  const p = saved.indexOf(k);
+  if (p >= 0) saved.splice(p, 1); else saved.push(k);
+  localStorage.setItem('evp_saved', JSON.stringify(saved));
+}
+
+function showTab(name) {
+  ['lessons', 'saved', 'quiz'].forEach(n => $('tab-' + n).classList.toggle('active', n === name));
+  $('view-list').classList.toggle('hidden', name !== 'lessons');
+  $('view-player').classList.add('hidden');
+  $('view-saved').classList.toggle('hidden', name !== 'saved');
+  $('view-quiz').classList.toggle('hidden', name !== 'quiz');
+  if (name === 'saved') renderSaved();
+  if (name === 'quiz') renderQuiz();
+  if (name !== 'lessons' && player && player.pauseVideo) player.pauseVideo();
+}
+$('tab-lessons').onclick = () => showTab('lessons');
+$('tab-saved').onclick = () => showTab('saved');
+$('tab-quiz').onclick = () => showTab('quiz');
+
+function renderList() {
+  $('lesson-list').innerHTML = LESSONS.map((l, i) =>
+    `<div class="lesson-card" data-i="${i}"><div class="t">${l.title}</div>` +
+    `<div class="m">${l.speaker}／${l.level}／字幕 ${l.lines.length} 文（冒頭約2分）</div></div>`).join('');
+  document.querySelectorAll('.lesson-card').forEach(c =>
+    c.onclick = () => openLesson(LESSONS[+c.dataset.i]));
+}
+renderList();
+
+function openLesson(lesson) {
+  current = lesson; curIdx = -1; repeatLine = false;
+  $('btn-repeat-line').classList.remove('on');
+  $('view-list').classList.add('hidden');
+  $('view-player').classList.remove('hidden');
+  renderLines();
+  const startPlayback = () => {
+    player.loadVideoById({ videoId: lesson.videoId, startSeconds: lesson.startAt });
+  };
+  if (playerReady && player) { startPlayback(); }
+  else {
+    const wait = setInterval(() => { if (playerReady && player) { clearInterval(wait); startPlayback(); } }, 300);
+  }
+  if (timer) clearInterval(timer);
+  timer = setInterval(tick, 200);
+}
+$('btn-back').onclick = () => {
+  if (player && player.pauseVideo) player.pauseVideo();
+  if (timer) clearInterval(timer);
+  showTab('lessons');
+};
+
+function renderLines() {
+  $('lines').innerHTML = current.lines.map((ln, i) =>
+    `<div class="line" id="line-${i}"><div class="row"><div>` +
+    `<div class="en">${ln.en}</div>` +
+    (subMode !== 'en' ? `<div class="ja">${subMode === 'off' ? '' : ln.ja}</div>` : '') +
+    `</div><button class="save-btn ${isSaved(current.id, i) ? 'saved' : ''}" data-i="${i}">★</button></div></div>`).join('');
+  document.querySelectorAll('#lines .line').forEach(el => {
+    el.onclick = e => {
+      if (e.target.classList.contains('save-btn')) return;
+      seekLine(+el.id.replace('line-', ''));
+    };
+  });
+  document.querySelectorAll('#lines .save-btn').forEach(b => {
+    b.onclick = () => { toggleSave(current.id, +b.dataset.i); b.classList.toggle('saved'); };
+  });
+}
+
+function seekLine(i) {
+  if (!player || !current || i < 0 || i >= current.lines.length) return;
+  curIdx = i;
+  player.seekTo(current.lines[i].start + 0.01, true);
+  player.playVideo();
+  updateNow();
+}
+
+function tick() {
+  if (!player || !player.getCurrentTime || !current) return;
+  const t = player.getCurrentTime();
+  if (t >= current.endAt) { player.pauseVideo(); return; }
+  let idx = current.lines.findIndex(ln => t >= ln.start && t < ln.end);
+  if (idx === -1) return;
+  if (repeatLine && idx !== curIdx && curIdx >= 0) {
+    player.seekTo(current.lines[curIdx].start + 0.01, true);
+    return;
+  }
+  if (idx !== curIdx) { curIdx = idx; updateNow(); }
+}
+
+function updateNow() {
+  if (!current || curIdx < 0) return;
+  const ln = current.lines[curIdx];
+  $('now-en').textContent = subMode === 'off' ? '' : ln.en;
+  $('now-ja').textContent = subMode === 'both' ? ln.ja : '';
+  document.querySelectorAll('#lines .line').forEach((el, i) => el.classList.toggle('current', i === curIdx));
+  const el = $('line-' + curIdx);
+  if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+$('btn-prev').onclick = () => seekLine(curIdx - 1);
+$('btn-next').onclick = () => seekLine(curIdx + 1);
+$('btn-repeat-line').onclick = e => { repeatLine = !repeatLine; e.target.classList.toggle('on', repeatLine); };
+document.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => {
+  if (player) player.setPlaybackRate(+b.dataset.rate);
+  document.querySelectorAll('[data-rate]').forEach(x => x.classList.toggle('on', x === b));
+});
+$('btn-submode').onclick = e => {
+  subMode = subMode === 'both' ? 'en' : subMode === 'en' ? 'off' : 'both';
+  e.target.textContent = '字幕：' + (subMode === 'both' ? '日英' : subMode === 'en' ? '英語のみ' : 'オフ');
+  renderLines(); updateNow();
+};
+
+function allLines() {
+  const out = [];
+  LESSONS.forEach(l => l.lines.forEach((ln, i) => out.push({ lesson: l, idx: i, en: ln.en, ja: ln.ja })));
+  return out;
+}
+function renderSaved() {
+  const items = allLines().filter(x => isSaved(x.lesson.id, x.idx));
+  $('saved-list').innerHTML = items.length ? items.map(x =>
+    `<div class="line"><div class="en">${x.en}</div><div class="ja">${x.ja}</div>` +
+    `<div class="ja">${x.lesson.title}</div></div>`).join('')
+    : '<div class="empty">まだ保存したフレーズがありません。レッスンの字幕の右にある ★ を押すと保存できます。</div>';
+}
+
+function renderQuiz() {
+  const pool = allLines();
+  const mine = pool.filter(x => isSaved(x.lesson.id, x.idx));
+  const src = mine.length ? mine : pool;
+  const q = src[Math.floor(Math.random() * src.length)];
+  const others = pool.filter(x => x.ja !== q.ja).sort(() => Math.random() - 0.5).slice(0, 3);
+  const choices = [q, ...others].sort(() => Math.random() - 0.5);
+  $('quiz-box').innerHTML =
+    `<div class="quiz-q"><div class="en">${q.en}</div>` +
+    choices.map(c => `<button class="choice" data-ja="${encodeURIComponent(c.ja)}">${c.ja}</button>`).join('') +
+    `<button class="choice" id="quiz-next" style="text-align:center">次の問題</button></div>` +
+    (mine.length ? '' : '<p class="empty">フレーズを保存すると、そのフレーズから出題されます。今は全レッスンから出題しています。</p>');
+  document.querySelectorAll('#quiz-box .choice[data-ja]').forEach(b => b.onclick = () => {
+    const ok = decodeURIComponent(b.dataset.ja) === q.ja;
+    b.classList.add(ok ? 'correct' : 'wrong');
+    if (!ok) document.querySelectorAll('#quiz-box .choice[data-ja]').forEach(x => {
+      if (decodeURIComponent(x.dataset.ja) === q.ja) x.classList.add('correct');
+    });
+  });
+  $('quiz-next').onclick = renderQuiz;
+}
+
+function onYouTubeIframeAPIReady() {
+  player = new YT.Player('player', {
+    width: '100%', height: '100%',
+    playerVars: { rel: 0, playsinline: 1 },
+    events: { onReady: () => { playerReady = true; } }
+  });
+}
+</script>
+</body>
+</html>
