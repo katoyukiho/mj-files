@@ -545,7 +545,11 @@ function tick() {
   let idx = current.lines.findIndex(l => t >= l.start && t < l.end);
   if (idx === -1) return;
   if (repeatLine && idx !== curIdx && curIdx >= 0) { player.seekTo(current.lines[curIdx].start + 0.01, true); return; }
-  if (idx !== curIdx) { curIdx = idx; curWord = -1; updateNow(); }
+  if (idx !== curIdx) {
+    curIdx = idx; curWord = -1;
+    document.querySelectorAll('#lines .w.cur').forEach(s => s.classList.remove('cur'));
+    updateNow();
+  }
   const metas = lineWords(current.lines[curIdx]);
   let wi = -1;
   for (let j = 0; j < metas.length; j++) { if (t >= metas[j].at) wi = j; }
