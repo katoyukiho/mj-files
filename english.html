@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>動画で英語学習（試作）</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; background: #f6f4ef; color: #22252a; line-height: 1.6; }
+  header.top { padding: 18px 16px 8px; max-width: 860px; margin: 0 auto; }
+  header.top h1 { font-size: 20px; }
+  header.top p { font-size: 12px; color: #8a8578; margin-top: 2px; }
+  main { max-width: 860px; margin: 0 auto; padding: 0 16px 40px; }
+  .tabs { display: flex; gap: 8px; margin: 10px 0 14px; }
+  .tab { flex: 1; padding: 9px; border: 1px solid #ddd6c6; background: #fff; border-radius: 10px; font-size: 14px; cursor: pointer; }
+  .tab.active { background: #22252a; color: #fff; border-color: #22252a; }
+  .hidden { display: none !important; }
+  .note { font-size: 11.5px; color: #8a8578; margin-top: 22px; border-top: 1px solid #e3dcc9; padding-top: 10px; }
+  .empty { font-size: 14px; color: #8a8578; padding: 16px 4px; }
+
+  /* lesson cards */
+  .lesson-card { background: #fff; border: 1px solid #e7dfcd; border-radius: 14px; overflow: hidden; margin-bottom: 14px; cursor: pointer; }
+  .lesson-card img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; background: #111; }
+  .lesson-card .body { padding: 12px 14px 14px; }
+  .lesson-card .t { font-size: 15.5px; font-weight: 700; }
+  .lesson-card .m { font-size: 12px; color: #8a8578; margin-top: 3px; }
+  .prog { height: 5px; background: #eee7d6; border-radius: 99px; margin-top: 10px; overflow: hidden; }
+  .prog > div { height: 100%; background: #f5a623; border-radius: 99px; }
+
+  /* detail */
+  .detail-hero { border-radius: 14px; overflow: hidden; margin-bottom: 12px; }
+  .detail-hero img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; }
+  .detail-title { font-size: 19px; font-weight: 800; margin: 4px 0 4px; }
+  .detail-meta { font-size: 13px; color: #8a8578; margin-bottom: 14px; }
+  .btn-watch { display: block; width: 100%; padding: 15px; background: #f5333f; color: #fff; border: none; border-radius: 14px; font-size: 16.5px; font-weight: 700; cursor: pointer; margin-bottom: 18px; }
+  .dtabs { display: flex; border-bottom: 2px solid #e7dfcd; margin-bottom: 16px; }
+  .dtab { flex: 1; text-align: center; padding: 10px; font-size: 15px; font-weight: 700; color: #a39a86; background: none; border: none; cursor: pointer; }
+  .dtab.active { color: #22252a; border-bottom: 3px solid #22252a; margin-bottom: -2px; }
+  .unit-label { text-align: center; color: #a39a86; font-size: 13px; margin: 10px 0 14px; }
+  .nodes { display: flex; flex-direction: column; align-items: center; gap: 18px; padding-bottom: 8px; }
+  .node { width: 74px; height: 74px; border-radius: 50%; border: none; font-size: 26px; cursor: pointer; background: #e8e2d2; color: #fff; box-shadow: 0 4px 0 #d8d0ba; }
+  .node.on { background: #f5a623; box-shadow: 0 4px 0 #d98e0b; }
+  .node.star { background: #f5a623; box-shadow: 0 4px 0 #d98e0b; }
+  .node-cap { font-size: 12.5px; color: #6d675a; margin-top: -10px; }
+  .word-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #fff; border: 1px solid #eee4cf; border-radius: 12px; padding: 11px 13px; margin-bottom: 8px; }
+  .word-row .w { font-weight: 700; font-size: 15px; }
+  .word-row .g { font-size: 12.5px; color: #6d675a; }
+  .word-row button { flex: none; padding: 7px 12px; border-radius: 999px; border: 1px solid #ddd6c6; background: #fff; font-size: 12.5px; cursor: pointer; }
+  .word-row button.added { background: #35c759; border-color: #35c759; color: #fff; }
+
+  /* word pick flow */
+  .pick-progress { height: 12px; background: #e9e4d4; border-radius: 99px; overflow: hidden; margin: 6px 0 22px; }
+  .pick-progress > div { height: 100%; background: #1e8fff; border-radius: 99px; transition: width .3s; }
+  .pick-card { background: #fff; border: 1px solid #eee4cf; border-radius: 16px; padding: 30px 20px; text-align: center; }
+  .pick-card .w { font-size: 30px; font-weight: 800; margin-bottom: 14px; }
+  .pick-card .ex { font-size: 14.5px; color: #6d675a; margin-bottom: 14px; }
+  .pick-card .gl { font-size: 17px; border-top: 1px solid #eee4cf; padding-top: 14px; }
+  .pick-btns { display: flex; gap: 10px; margin-top: 16px; }
+  .pick-btns button { flex: 1; padding: 15px; border-radius: 14px; font-size: 15.5px; font-weight: 700; cursor: pointer; border: 1px solid #ddd6c6; background: #fff; }
+  .pick-btns .add { background: #35c759; border-color: #35c759; color: #fff; }
+
+  /* player (dark, app style) */
+  #view-player { background: #16181d; color: #fff; margin: 0 -16px -40px; padding: 0 0 0; min-height: 100vh; }
+  .p-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px 6px; }
+  .p-close { width: 38px; height: 38px; border-radius: 50%; border: 1px solid #3a3f47; background: none; color: #fff; font-size: 17px; cursor: pointer; }
+  .p-title { font-size: 13.5px; color: #c9ccd4; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .p-note { font-size: 12px; color: #e0a458; padding: 0 14px 4px; }
+  .player-wrap { position: relative; width: 100%; padding-top: 56.25%; background: #000; }
+  .player-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .p-toggles { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px 2px; }
+  .p-toggles button { padding: 6px 11px; font-size: 12.5px; border: 1px solid #3a3f47; background: #22252b; color: #c9ccd4; border-radius: 999px; cursor: pointer; }
+  .p-toggles button.on { background: #f5a623; border-color: #f5a623; color: #16181d; font-weight: 700; }
+  .lines { padding: 8px 12px 12px; }
+  .line { padding: 10px 12px; border-radius: 12px; margin-bottom: 4px; cursor: pointer; position: relative; }
+  .line .ts { font-size: 11.5px; color: #7d838f; margin-bottom: 2px; }
+  .line .en { font-size: 16.5px; font-weight: 700; line-height: 1.55; color: #8f96a3; }
+  .line .ja { font-size: 13px; color: #767c88; margin-top: 3px; }
+  .line.current { background: #262a31; }
+  .line.current .en { color: #fff; }
+  .line.current .ja { color: #a7adb9; }
+  .line .en .kw { color: #f5a623; }
+  .line .en .w.cur { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  .line .bm { position: absolute; top: 8px; right: 10px; border: none; background: none; font-size: 16px; cursor: pointer; color: #596069; padding: 2px; }
+  .line .bm.saved { color: #f5a623; }
+  .line .shadow-badge { display: none; font-size: 11.5px; color: #f5a623; font-weight: 700; margin-top: 4px; }
+  .line.shadowing .shadow-badge { display: block; }
+  .control-bar { position: sticky; bottom: 0; background: #16181d; border-top: 1px solid #2b2f36; padding: 10px 16px 16px; }
+  .seek { width: 100%; -webkit-appearance: none; appearance: none; height: 6px; border-radius: 99px; background: #33373f; outline: none; }
+  .seek::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: none; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
+  .seek::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: none; }
+  .times { display: flex; justify-content: space-between; font-size: 12px; color: #9aa0ab; margin-top: 6px; }
+  .transport { display: flex; align-items: center; justify-content: center; gap: 34px; margin-top: 6px; }
+  .transport button { background: none; border: none; color: #fff; font-size: 25px; cursor: pointer; padding: 6px 10px; }
+  .transport .rate { font-size: 15px; font-weight: 700; min-width: 44px; }
+
+  .search-box { display: flex; gap: 8px; margin-bottom: 10px; }
+  .search-box input { flex: 1; padding: 12px 14px; border: 1px solid #ddd6c6; border-radius: 12px; font-size: 15px; background: #fff; }
+  .search-box button { padding: 12px 18px; border: none; border-radius: 12px; background: #e62117; color: #fff; font-weight: 700; font-size: 15px; cursor: pointer; }
+  .search-status { font-size: 13px; color: #8a8578; margin-bottom: 10px; min-height: 16px; }
+  .result-card { display: flex; gap: 10px; background: #fff; border: 1px solid #eee4cf; border-radius: 12px; padding: 10px; margin-bottom: 10px; align-items: center; }
+  .result-card img { width: 110px; border-radius: 8px; flex: none; }
+  .result-card .t { font-weight: 700; font-size: 14px; }
+  .result-card .m { font-size: 12px; color: #8a8578; margin-top: 2px; }
+  .result-card button { margin-left: auto; flex: none; padding: 9px 13px; border: none; border-radius: 999px; background: #f5a623; font-weight: 700; font-size: 13px; cursor: pointer; }
+  .chips { display: flex; gap: 6px; margin-bottom: 12px; }
+  .chip { padding: 6px 13px; border: 1px solid #ddd6c6; background: #fff; border-radius: 999px; font-size: 13px; cursor: pointer; }
+  .chip.active { background: #22252a; color: #fff; border-color: #22252a; }
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .stat { background: #fff; border: 1px solid #eee4cf; border-radius: 12px; padding: 14px; text-align: center; }
+  .stat .n { font-size: 24px; font-weight: 800; }
+  .stat .l { font-size: 12px; color: #8a8578; }
+  .word-pop { position: sticky; bottom: 118px; margin: 0 12px; background: #fff; color: #22252a; border-radius: 14px; padding: 14px 16px; box-shadow: 0 8px 30px rgba(0,0,0,.45); z-index: 5; }
+  .word-pop .w { font-size: 19px; font-weight: 800; }
+  .word-pop .g { font-size: 14px; color: #5c554b; margin-top: 2px; }
+  .word-pop button { margin-top: 10px; padding: 8px 13px; border: none; border-radius: 999px; background: #f5a623; color: #16181d; font-weight: 700; font-size: 13px; cursor: pointer; }
+  .voice-row { margin-top: 6px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .voice-row button { padding: 5px 11px; font-size: 12px; border-radius: 999px; border: 1px solid #f5a623; background: none; color: #f5a623; cursor: pointer; }
+  .recog { font-size: 12px; color: #9aa0ab; margin-top: 4px; }
+
+  /* saved */
+  .saved-line { background: #fff; border: 1px solid #eee4cf; border-radius: 12px; padding: 11px 13px; margin-bottom: 8px; }
+  .saved-line .en { font-size: 14.5px; font-weight: 700; }
+  .saved-line .ja { font-size: 12.5px; color: #6d675a; margin-top: 2px; }
+  .saved-line .src { font-size: 11.5px; color: #a39a86; margin-top: 3px; }
+
+  /* quiz */
+  .quiz-q { background: #fff; border: 1px solid #e7dfcd; border-radius: 14px; padding: 18px 16px; }
+  .quiz-q .ask { font-size: 13.5px; color: #8a8578; margin-bottom: 6px; }
+  .quiz-q .word { font-size: 27px; font-weight: 800; margin-bottom: 8px; }
+  .quiz-q .ex { font-size: 14px; color: #6d675a; margin-bottom: 16px; }
+  .choice { display: block; width: 100%; text-align: center; padding: 13px 12px; margin-bottom: 9px; border: 1px solid #ddd6c6; background: #fff; border-radius: 12px; font-size: 15px; cursor: pointer; }
+  .choice.correct { background: #e2f7e4; border-color: #35c759; color: #1d8a3a; font-weight: 700; }
+  .choice.wrong { background: #fdeaea; border-color: #e06666; }
+  .quiz-next { display: block; width: 100%; padding: 13px; border: none; border-radius: 12px; background: #22252a; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 4px; }
+</style>
+</head>
+<body>
+<header class="top" id="top-head">
+  <h1>動画で英語学習（試作）</h1>
+  <p>YouTube埋め込み＋日英字幕で学ぶ、Web版の試作です</p>
+</header>
+<main>
+  <div class="tabs" id="top-tabs">
+    <button class="tab active" id="tab-lessons">レッスン</button>
+    <button class="tab" id="tab-saved">保存リスト</button>
+    <button class="tab" id="tab-quiz">クイズ</button>
+    <button class="tab" id="tab-record">記録</button>
+  </div>
+
+  <section id="view-list">
+    <div class="search-box">
+      <input id="search-input" type="text" placeholder="YouTubeで検索、または動画URLを貼り付け">
+      <button id="btn-search">検索</button>
+    </div>
+    <div id="search-status" class="search-status"></div>
+    <div id="search-results"></div>
+    <div class="chips" id="channel-chips"></div><div id="lesson-list"></div></section>
+
+  <section id="view-detail" class="hidden">
+    <button class="back-link" id="btn-back-list" style="background:none;border:none;color:#b05f14;font-size:14px;cursor:pointer;padding:0;margin-bottom:10px;">← レッスン一覧へ</button>
+    <div class="detail-hero"><img id="d-thumb" alt=""></div>
+    <div class="detail-title" id="d-title"></div>
+    <div class="detail-meta" id="d-meta"></div>
+    <button class="btn-watch" id="btn-watch">動画を見る</button>
+    <div class="dtabs">
+      <button class="dtab active" id="dtab-lesson">レッスン</button>
+      <button class="dtab" id="dtab-words">単語</button>
+    </div>
+    <div id="d-lesson-pane">
+      <div class="unit-label">― ユニット 1 ―</div>
+      <div class="nodes">
+        <button class="node on" id="node-words">📄</button><div class="node-cap">単語を選ぶ</div>
+        <button class="node" id="node-video">🎬</button><div class="node-cap">動画を見る</div>
+        <button class="node star" id="node-quiz">★</button><div class="node-cap">クイズ</div>
+      </div>
+    </div>
+    <div id="d-words-pane" class="hidden"><div id="d-words"></div></div>
+  </section>
+
+  <section id="view-pick" class="hidden">
+    <button id="btn-pick-back" style="background:none;border:none;color:#b05f14;font-size:14px;cursor:pointer;padding:0;">← もどる</button>
+    <div class="pick-progress"><div id="pick-bar" style="width:0%"></div></div>
+    <div id="pick-box"></div>
+  </section>
+
+  <section id="view-player" class="hidden">
+    <div class="p-head">
+      <button class="p-close" id="btn-close-player">✕</button>
+      <div class="p-title" id="p-title"></div>
+    </div>
+    <div class="p-note hidden" id="p-note">この動画の日本語字幕は一部のみのため、途中から日本語が表示されません。</div>
+    <div class="player-wrap"><div id="player"></div></div>
+    <div class="p-toggles">
+      <button id="btn-repeat-line">この文をリピート</button>
+     
+      <button id="btn-submode">字幕：日英</button>
+      <button id="btn-jamode">日本語：ふつう</button>
+    </div>
+    <div class="lines" id="lines"></div>
+    <div class="word-pop hidden" id="word-pop"></div>
+    <div class="control-bar">
+      <input type="range" class="seek" id="seek" min="0" max="100" step="0.1" value="0">
+      <div class="times"><span id="t-cur">0:00</span><span id="t-dur">0:00</span></div>
+      <div class="transport">
+        <button id="btn-prev">⏮</button>
+        <button id="btn-play">▶</button>
+        <button id="btn-next">⏭</button>
+        <button class="rate" id="btn-rate">1x</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-saved" class="hidden"><div id="saved-list"></div></section>
+  <section id="view-quiz" class="hidden"><div id="quiz-box"></div></section>
+  <section id="view-record" class="hidden"><div id="record-box"></div></section>
+
+  <p class="note" id="rights-note">権利について：動画はYouTubeの公式埋め込みで再生しており、動画の権利は各権利者に帰属します。当サービスが提供するのは字幕データと学習機能のみです。権利者から申立てがあった場合は、該当レッスンを速やかに取り下げます。</p>
+</main>
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+const LESSONS =
+[{"id": "jobs", "title": "スティーブ・ジョブズ スタンフォード卒業式スピーチ（冒頭）", "speaker": "Steve Jobs", "level": "中級", "videoId": "UF8uR6Z6KLc", "startAt": 24, "endAt": 141, "channel": "スピーチ", "lines": [{"en": "Thank you.", "ja": "ありがとうございます。", "start": 25.04, "end": 27.08, "keys": [], "w": [["Thank", 25.04], ["you.", 26.08]]}, {"en": "I'm honored to be with you today", "ja": "本日、皆さんとご一緒できることを光栄に思います。", "start": 27.08, "end": 29.08, "keys": [{"ph": "honored", "gl": "光栄に思う"}], "w": [["I'm", 27.08], ["honored", 27.92], ["to", 28.24], ["be", 28.4], ["with", 28.56], ["you", 28.68], ["today", 28.8]]}, {"en": "for your commencement from one of the finest universities in the world.", "ja": "世界最高の大学のひとつである、この大学の卒業式に。", "start": 29.08, "end": 35.8, "keys": [{"ph": "commencement", "gl": "卒業式"}], "w": [["for", 29.08], ["your", 29.24], ["commencement", 29.4], ["from", 30.0], ["one", 30.12], ["of", 30.2], ["the", 30.32], ["finest", 30.4], ["universities", 30.84], ["in", 31.4], ["the", 31.52], ["world.", 34.8]]}, {"en": "Truth be told, I never graduated from college,", "ja": "実を言うと、私は大学を卒業していません。", "start": 35.8, "end": 41.24, "keys": [{"ph": "Truth be told", "gl": "実を言うと"}], "w": [["Truth", 35.8], ["be", 36.2], ["told,", 37.4], ["I", 38.6], ["never", 38.72], ["graduated", 38.96], ["from", 39.44], ["college,", 40.24]]}, {"en": "and this is the closest I've ever gotten to a college graduation.", "ja": "そして、大学の卒業式にこれほど近づいたのは、これが初めてです。", "start": 41.24, "end": 47.92, "keys": [], "w": [["and", 41.24], ["this", 42.32], ["is", 42.44], ["the", 42.6], ["closest", 42.76], ["I've", 43.32], ["ever", 43.52], ["gotten", 43.72], ["to", 43.96], ["a", 44.12], ["college", 44.28], ["graduation.", 46.92]]}, {"en": "Today I want to tell you three stories from my life.", "ja": "今日は、私の人生から3つの話をしたいと思います。", "start": 47.92, "end": 51.2, "keys": [], "w": [["Today", 47.92], ["I", 48.64], ["want", 48.72], ["to", 48.84], ["tell", 49.0], ["you", 49.16], ["three", 49.36], ["stories", 49.6], ["from", 49.92], ["my", 50.12], ["life.", 50.36]]}, {"en": "That's it. No big deal. Just three stories.", "ja": "それだけです。大したことではありません。たった3つの話です。", "start": 51.2, "end": 55.76, "keys": [{"ph": "No big deal", "gl": "大したことではない"}], "w": [["That's", 51.2], ["it.", 51.4], ["No", 51.88], ["big", 52.08], ["deal.", 52.28], ["Just", 53.16], ["three", 53.4], ["stories.", 54.76]]}, {"en": "The first story is about connecting the dots.", "ja": "最初の話は「点と点をつなぐこと」についてです。", "start": 55.76, "end": 60.76, "keys": [{"ph": "connecting the dots", "gl": "点と点をつなぐこと"}], "w": [["The", 55.76], ["first", 55.92], ["story", 56.32], ["is", 57.32], ["about", 57.48], ["connecting", 57.76], ["the", 58.16], ["dots.", 58.32]]}, {"en": "I dropped out of Reed College after the first six months,", "ja": "私はリード大学を最初の6か月で中退しましたが、", "start": 60.76, "end": 63.84, "keys": [{"ph": "dropped out", "gl": "中退した"}], "w": [["I", 60.76], ["dropped", 60.88], ["out", 61.2], ["of", 61.28], ["Reed", 61.4], ["College", 61.72], ["after", 62.44], ["the", 62.68], ["first", 62.8], ["six", 63.04], ["months,", 63.28]]}, {"en": "but then stayed around as a drop-in for another 18 months or so", "ja": "その後も18か月ほど聴講生として居続け、", "start": 63.84, "end": 66.92, "keys": [], "w": [["but", 63.84], ["then", 64.0], ["stayed", 64.12], ["around", 64.44], ["as", 64.68], ["a", 64.8], ["drop-in", 65.08], ["for", 65.36], ["another", 65.56], ["18", 65.84], ["months", 66.24], ["or", 66.48], ["so", 66.64]]}, {"en": "before I really quit.", "ja": "それから本当に辞めました。", "start": 66.92, "end": 69.2, "keys": [], "w": [["before", 66.92], ["I", 67.16], ["really", 67.28], ["quit.", 68.2]]}, {"en": "So why did I drop out?", "ja": "では、なぜ中退したのか。", "start": 69.2, "end": 72.16, "keys": [], "w": [["So", 69.2], ["why", 69.42], ["did", 69.53], ["I", 69.64], ["drop", 69.8], ["out?", 71.16]]}, {"en": "It started before I was born.", "ja": "それは私が生まれる前から始まっていました。", "start": 72.16, "end": 75.12, "keys": [], "w": [["It", 72.16], ["started", 72.32], ["before", 72.72], ["I", 72.96], ["was", 73.08], ["born.", 74.12]]}, {"en": "My biological mother was a young, unwed graduate student,", "ja": "私の実の母は若い未婚の大学院生で、", "start": 75.12, "end": 79.12, "keys": [], "w": [["My", 75.12], ["biological", 75.32], ["mother", 75.96], ["was", 76.76], ["a", 76.92], ["young,", 77.08], ["unwed", 77.4], ["graduate", 77.96], ["student,", 78.4]]}, {"en": "and she decided to put me up for adoption.", "ja": "私を養子に出すことに決めました。", "start": 79.12, "end": 82.16, "keys": [{"ph": "put me up for adoption", "gl": "私を養子に出すこと"}], "w": [["and", 79.12], ["she", 79.2], ["decided", 79.4], ["to", 79.76], ["put", 79.88], ["me", 80.04], ["up", 80.16], ["for", 80.28], ["adoption.", 81.16]]}, {"en": "She felt very strongly that I should be adopted by college graduates,", "ja": "彼女は、私は大学卒業者のもとに養子に行くべきだと強く考えていました。", "start": 82.16, "end": 86.0, "keys": [], "w": [["She", 82.16], ["felt", 82.36], ["very", 82.8], ["strongly", 83.2], ["that", 83.52], ["I", 83.64], ["should", 83.72], ["be", 83.88], ["adopted", 84.08], ["by", 84.52], ["college", 84.72], ["graduates,", 85.12]]}, {"en": "so everything was all set for me to be adopted at birth", "ja": "そこで、生まれたらすぐに養子になる手はずが、すべて整っていました。", "start": 86.0, "end": 89.0, "keys": [{"ph": "all set", "gl": "準備が整って"}], "w": [["so", 86.0], ["everything", 86.2], ["was", 86.52], ["all", 86.68], ["set", 86.88], ["for", 87.6], ["me", 87.76], ["to", 87.88], ["be", 88.0], ["adopted", 88.16], ["at", 88.48], ["birth", 88.64]]}, {"en": "by a lawyer and his wife.", "ja": "弁護士とその妻のもとへ、です。", "start": 89.0, "end": 91.72, "keys": [], "w": [["by", 89.0], ["a", 89.08], ["lawyer", 89.2], ["and", 89.64], ["his", 89.96], ["wife.", 90.72]]}, {"en": "Except that when I popped out,", "ja": "ところが、私が生まれてみると、", "start": 91.72, "end": 93.48, "keys": [], "w": [["Except", 91.72], ["that", 92.04], ["when", 92.16], ["I", 92.32], ["popped", 92.52], ["out,", 92.84]]}, {"en": "they decided at the last minute that they really wanted a girl.", "ja": "彼らは土壇場で「やっぱり女の子がいい」と言い出したんです。", "start": 93.48, "end": 97.64, "keys": [{"ph": "at the last minute", "gl": "土壇場で"}], "w": [["they", 93.48], ["decided", 93.64], ["at", 94.0], ["the", 94.12], ["last", 94.32], ["minute", 94.52], ["that", 95.04], ["they", 95.16], ["really", 95.32], ["wanted", 95.48], ["a", 95.76], ["girl.", 96.64]]}, {"en": "So my parents, who were on a waiting list,", "ja": "そこで、待機リストに載っていた私の両親に", "start": 97.64, "end": 100.0, "keys": [{"ph": "waiting list", "gl": "待機リスト"}], "w": [["So", 97.64], ["my", 97.92], ["parents,", 98.12], ["who", 98.64], ["were", 98.76], ["on", 98.88], ["a", 98.96], ["waiting", 99.08], ["list,", 99.44]]}, {"en": "got a call in the middle of the night asking,", "ja": "真夜中に電話がかかってきました。", "start": 100.0, "end": 102.76, "keys": [{"ph": "in the middle of the night", "gl": "真夜中に"}], "w": [["got", 100.0], ["a", 100.12], ["call", 100.28], ["in", 100.56], ["the", 100.68], ["middle", 100.76], ["of", 101.0], ["the", 101.08], ["night", 101.24], ["asking,", 102.16]]}, {"en": "'We've got an unexpected baby boy. Do you want him?'", "ja": "「予定外の男の子が生まれたんですが、いかがですか？」と。", "start": 102.76, "end": 107.32, "keys": [], "w": [["'We've", 102.76], ["got", 103.36], ["an", 103.48], ["unexpected", 103.68], ["baby", 104.36], ["boy.", 104.72], ["Do", 105.44], ["you", 105.6], ["want", 105.68], ["him?'", 106.5]]}, {"en": "They said, 'Of course.'", "ja": "両親は「もちろん」と答えました。", "start": 107.32, "end": 110.76, "keys": [], "w": [["They", 107.32], ["said,", 107.48], ["'Of", 109.12], ["course.'", 109.94]]}, {"en": "My biological mother found out later", "ja": "実の母は後になって知りました。", "start": 110.76, "end": 113.0, "keys": [{"ph": "found out", "gl": "（後で）知った"}], "w": [["My", 110.76], ["biological", 110.96], ["mother", 111.56], ["found", 111.88], ["out", 112.16], ["later", 112.36]]}, {"en": "that my mother had never graduated from college", "ja": "私の母が大学を卒業しておらず、", "start": 113.0, "end": 115.72, "keys": [], "w": [["that", 113.0], ["my", 113.16], ["mother", 113.32], ["had", 113.6], ["never", 113.72], ["graduated", 114.08], ["from", 114.56], ["college", 114.8]]}, {"en": "and that my father had never graduated from high school.", "ja": "父は高校も卒業していないことを。", "start": 115.72, "end": 118.92, "keys": [], "w": [["and", 115.72], ["that", 115.84], ["my", 116.0], ["father", 116.2], ["had", 116.44], ["never", 116.6], ["graduated", 116.88], ["from", 117.36], ["high", 117.52], ["school.", 117.92]]}, {"en": "She refused to sign the final adoption papers.", "ja": "彼女は最終的な養子縁組の書類への署名を拒みました。", "start": 118.92, "end": 123.2, "keys": [{"ph": "refused to sign", "gl": "署名を拒んだ"}], "w": [["She", 118.92], ["refused", 119.16], ["to", 119.6], ["sign", 119.96], ["the", 120.32], ["final", 120.44], ["adoption", 120.8], ["papers.", 122.2]]}, {"en": "She only relented a few months later", "ja": "彼女が折れたのは、数か月後のことです。", "start": 123.2, "end": 125.08, "keys": [{"ph": "relented", "gl": "折れた・譲歩した"}], "w": [["She", 123.2], ["only", 123.4], ["relented", 123.64], ["a", 124.12], ["few", 124.24], ["months", 124.4], ["later", 124.68]]}, {"en": "when my parents promised that I would someday go to college.", "ja": "両親が「いつか必ず大学に行かせます」と約束したときでした。", "start": 125.08, "end": 133.72, "keys": [], "w": [["when", 125.08], ["my", 125.28], ["parents", 125.48], ["promised", 126.08], ["that", 126.92], ["I", 127.08], ["would", 127.2], ["someday", 127.3], ["go", 127.4], ["to", 127.52], ["college.", 128.2]]}, {"en": "And 17 years later I did go to college.", "ja": "そして17年後、私は本当に大学に進みました。", "start": 133.72, "end": 137.36, "keys": [], "w": [["And", 133.72], ["17", 133.92], ["years", 134.44], ["later", 134.68], ["I", 135.4], ["did", 135.52], ["go", 135.68], ["to", 135.88], ["college.", 136.36]]}, {"en": "But I naively chose a college", "ja": "でも私は、無知にも大学を選んでしまいました。", "start": 137.36, "end": 139.16, "keys": [{"ph": "naively", "gl": "無知にも"}], "w": [["But", 137.36], ["I", 137.48], ["naively", 137.64], ["chose", 138.12], ["a", 138.4], ["college", 138.6]]}, {"en": "that was almost as expensive as Stanford.", "ja": "スタンフォードとほぼ同じくらい学費の高い大学を。", "start": 139.16, "end": 142.52, "keys": [{"ph": "almost as expensive as", "gl": "〜とほぼ同じくらい高価な"}], "w": [["that", 139.16], ["was", 139.28], ["almost", 139.52], ["as", 139.88], ["expensive", 140.08], ["as", 140.52], ["Stanford.", 141.32]]}]}, {"id": "urban", "title": "先延ばし魔の頭の中（TED・冒頭）", "speaker": "Tim Urban", "level": "中級", "videoId": "arj7oStGLkU", "startAt": 12, "endAt": 138, "channel": "TED", "lines": [{"en": "So in college, I was a government major, which means I had to write a lot of papers.", "ja": "大学では政治学を専攻していました。つまり、大量のレポートを書かなければならなかったんです。", "start": 12.56, "end": 19.44, "keys": [{"ph": "major", "gl": "専攻"}], "w": [["So", 12.56], ["in", 12.76], ["college,", 14.36], ["I", 15.36], ["was", 15.44], ["a", 15.6], ["government", 15.72], ["major,", 16.16], ["which", 16.92], ["means", 17.04], ["I", 17.32], ["had", 17.44], ["to", 17.56], ["write", 17.72], ["a", 17.88], ["lot", 18.0], ["of", 18.12], ["papers.", 18.44]]}, {"en": "Now, when a normal student writes a paper, they might spread the work out a little like this.", "ja": "普通の学生がレポートを書くときは、こんなふうに作業を少しずつ分散させます。", "start": 19.44, "end": 23.72, "keys": [{"ph": "spread the work out", "gl": "作業を分散させる"}], "w": [["Now,", 19.44], ["when", 19.64], ["a", 19.76], ["normal", 19.84], ["student", 20.12], ["writes", 20.4], ["a", 20.6], ["paper,", 20.68], ["they", 20.92], ["might", 21.0], ["spread", 21.16], ["the", 21.4], ["work", 21.52], ["out", 21.68], ["a", 21.84], ["little", 21.92], ["like", 22.12], ["this.", 22.72]]}, {"en": "So, you know -- you get started maybe a little slowly,", "ja": "最初はゆっくりでも、", "start": 23.72, "end": 28.36, "keys": [{"ph": "get started", "gl": "始める"}], "w": [["So,", 23.72], ["you", 24.0], ["know", 25.96], ["--", 26.46], ["you", 26.96], ["get", 27.12], ["started", 27.28], ["maybe", 27.6], ["a", 27.76], ["little", 27.84], ["slowly,", 28.0]]}, {"en": "but you get enough done in the first week that, with some heavier days later on, everything gets done, things stay civil.", "ja": "1週目である程度進めておいて、後半に頑張る日を作れば、全部終わって穏やかに過ごせます。", "start": 28.36, "end": 35.92, "keys": [], "w": [["but", 28.36], ["you", 28.44], ["get", 28.56], ["enough", 28.72], ["done", 28.92], ["in", 29.08], ["the", 29.2], ["first", 29.36], ["week", 29.56], ["that,", 29.84], ["with", 30.32], ["some", 30.48], ["heavier", 30.64], ["days", 30.96], ["later", 31.2], ["on,", 31.44], ["everything", 32.28], ["gets", 32.6], ["done,", 32.84], ["things", 33.16], ["stay", 33.4], ["civil.", 34.92]]}, {"en": "And I would want to do that like that.", "ja": "僕もそうしたかったんです。", "start": 35.92, "end": 38.16, "keys": [], "w": [["And", 35.92], ["I", 36.04], ["would", 36.16], ["want", 36.32], ["to", 36.44], ["do", 36.64], ["that", 37.0], ["like", 37.32], ["that.", 37.6]]}, {"en": "That would be the plan.", "ja": "それが計画でした。", "start": 38.16, "end": 39.48, "keys": [], "w": [["That", 38.16], ["would", 38.24], ["be", 38.4], ["the", 38.52], ["plan.", 38.68]]}, {"en": "I would have it all ready to go, but then, actually,", "ja": "準備万端のつもりでも、いざとなると、", "start": 39.48, "end": 43.12, "keys": [{"ph": "all ready to go", "gl": "準備万端で"}], "w": [["I", 39.48], ["would", 39.64], ["have", 40.88], ["it", 41.0], ["all", 41.12], ["ready", 41.28], ["to", 41.48], ["go,", 41.64], ["but", 41.92], ["then,", 42.08], ["actually,", 42.84]]}, {"en": "the paper would come along, and then I would kind of do this.", "ja": "レポートが来ると、こんなふうになってしまうんです。", "start": 43.12, "end": 48.76, "keys": [], "w": [["the", 43.12], ["paper", 43.24], ["would", 43.6], ["come", 43.92], ["along,", 44.04], ["and", 44.4], ["then", 44.48], ["I", 44.6], ["would", 44.68], ["kind", 44.84], ["of", 44.92], ["do", 45.04], ["this.", 47.76]]}, {"en": "And that would happen every single paper.", "ja": "そして、それが毎回のレポートで起きました。", "start": 48.76, "end": 51.6, "keys": [{"ph": "every single", "gl": "毎回すべての"}], "w": [["And", 48.76], ["that", 48.92], ["would", 49.0], ["happen", 49.2], ["every", 49.6], ["single", 49.84], ["paper.", 50.6]]}, {"en": "But then came my 90-page senior thesis,", "ja": "ところが、90ページの卒業論文が来ました。", "start": 51.6, "end": 55.44, "keys": [{"ph": "senior thesis", "gl": "卒業論文"}], "w": [["But", 51.6], ["then", 51.84], ["came", 52.2], ["my", 52.56], ["90-page", 53.32], ["senior", 54.08], ["thesis,", 54.56]]}, {"en": "a paper you're supposed to spend a year on.", "ja": "1年かけて書くはずの論文です。", "start": 55.44, "end": 57.36, "keys": [], "w": [["a", 55.44], ["paper", 55.56], ["you're", 55.8], ["supposed", 55.92], ["to", 56.12], ["spend", 56.24], ["a", 56.48], ["year", 56.64], ["on.", 56.88]]}, {"en": "And I knew for a paper like that, my normal work flow was not an option.", "ja": "そんな論文に、いつものやり方では無理だと分かっていました。", "start": 57.36, "end": 61.44, "keys": [{"ph": "not an option", "gl": "選択肢にはない"}], "w": [["And", 57.36], ["I", 57.84], ["knew", 57.96], ["for", 58.08], ["a", 58.24], ["paper", 58.32], ["like", 58.64], ["that,", 58.88], ["my", 59.16], ["normal", 59.32], ["work", 59.64], ["flow", 60.16], ["was", 60.64], ["not", 60.8], ["an", 60.96], ["option.", 61.16]]}, {"en": "It was way too big a project.", "ja": "あまりに大きなプロジェクトでしたから。", "start": 61.44, "end": 62.84, "keys": [{"ph": "way too big", "gl": "あまりにも大きすぎる"}], "w": [["It", 61.44], ["was", 61.52], ["way", 61.68], ["too", 61.8], ["big", 61.92], ["a", 62.08], ["project.", 62.28]]}, {"en": "So I planned things out, and I decided I kind of had to go something like this.", "ja": "だから計画を立てて、こんなふうに進めることにしました。", "start": 62.84, "end": 67.72, "keys": [{"ph": "planned things out", "gl": "計画を立てた"}], "w": [["So", 62.84], ["I", 63.0], ["planned", 63.12], ["things", 63.4], ["out,", 63.6], ["and", 63.8], ["I", 63.92], ["decided", 64.04], ["I", 64.92], ["kind", 65.12], ["of", 65.24], ["had", 65.72], ["to", 65.84], ["go", 66.04], ["something", 66.24], ["like", 66.56], ["this.", 66.8]]}, {"en": "This is how the year would go.", "ja": "1年間の流れはこうです。", "start": 67.72, "end": 68.96, "keys": [], "w": [["This", 67.72], ["is", 67.84], ["how", 68.0], ["the", 68.12], ["year", 68.2], ["would", 68.36], ["go.", 68.56]]}, {"en": "So I'd start off light, and I'd bump it up in the middle months,", "ja": "最初は軽く、中盤でペースを上げ、", "start": 68.96, "end": 73.68, "keys": [{"ph": "bump it up", "gl": "ペースを上げる"}], "w": [["So", 68.96], ["I'd", 69.16], ["start", 69.36], ["off", 69.64], ["light,", 70.28], ["and", 71.28], ["I'd", 71.44], ["bump", 71.64], ["it", 71.88], ["up", 71.96], ["in", 72.08], ["the", 72.16], ["middle", 72.28], ["months,", 72.68]]}, {"en": "and then at the end, I would kick it up into high gear just like a little staircase.", "ja": "最後は一気にギアを上げる。ちょうど小さな階段のように。", "start": 73.68, "end": 77.6, "keys": [{"ph": "kick it up into high gear", "gl": "一気にギアを上げる"}], "w": [["and", 73.68], ["then", 73.84], ["at", 74.16], ["the", 74.28], ["end,", 74.4], ["I", 74.92], ["would", 75.0], ["kick", 75.16], ["it", 75.32], ["up", 75.44], ["into", 75.52], ["high", 75.72], ["gear", 75.96], ["just", 76.32], ["like", 76.4], ["a", 76.52], ["little", 76.64], ["staircase.", 76.8]]}, {"en": "How hard could it be to walk up the stairs?", "ja": "階段を上るくらい、簡単なはずですよね？", "start": 77.6, "end": 80.2, "keys": [{"ph": "walk up the stairs", "gl": "階段を上る"}], "w": [["How", 77.6], ["hard", 77.72], ["could", 77.96], ["it", 78.04], ["be", 78.12], ["to", 78.28], ["walk", 78.44], ["up", 78.64], ["the", 78.84], ["stairs?", 79.2]]}, {"en": "No big deal, right?", "ja": "大したことない、ですよね？", "start": 80.2, "end": 83.16, "keys": [{"ph": "No big deal", "gl": "大したことではない"}], "w": [["No", 80.2], ["big", 80.4], ["deal,", 80.6], ["right?", 82.16]]}, {"en": "But then, the funniest thing happened.", "ja": "ところが、面白いことが起きました。", "start": 83.16, "end": 84.92, "keys": [{"ph": "the funniest thing happened", "gl": "面白いことが起きた"}], "w": [["But", 83.16], ["then,", 83.44], ["the", 83.62], ["funniest", 83.8], ["thing", 84.24], ["happened.", 84.44]]}, {"en": "Those first few months?", "ja": "最初の数か月は？", "start": 84.92, "end": 86.76, "keys": [], "w": [["Those", 84.92], ["first", 85.12], ["few", 85.36], ["months?", 85.76]]}, {"en": "They came and went, and I couldn't quite do stuff.", "ja": "何もできないまま過ぎていきました。", "start": 86.76, "end": 89.44, "keys": [{"ph": "came and went", "gl": "過ぎ去った"}], "w": [["They", 86.76], ["came", 86.92], ["and", 87.04], ["went,", 87.2], ["and", 87.44], ["I", 87.64], ["couldn't", 87.92], ["quite", 88.16], ["do", 88.4], ["stuff.", 88.72]]}, {"en": "So we had an awesome new revised plan.", "ja": "そこで、素晴らしい修正計画ができました。", "start": 89.44, "end": 95.68, "keys": [{"ph": "revised plan", "gl": "修正された計画"}], "w": [["So", 89.44], ["we", 89.56], ["had", 89.68], ["an", 89.8], ["awesome", 90.0], ["new", 90.28], ["revised", 90.52], ["plan.", 91.72]]}, {"en": "But then those middle months actually went by, and I didn't really write words,", "ja": "ところが中盤の数か月も過ぎていき、僕はほとんど何も書いていなくて、", "start": 95.68, "end": 101.12, "keys": [{"ph": "went by", "gl": "過ぎていった"}], "w": [["But", 95.68], ["then", 95.84], ["those", 96.0], ["middle", 96.2], ["months", 96.56], ["actually", 96.96], ["went", 97.16], ["by,", 97.56], ["and", 98.56], ["I", 98.72], ["didn't", 98.88], ["really", 99.12], ["write", 99.32], ["words,", 100.12]]}, {"en": "and so we were here.", "ja": "気づけばこの状態でした。", "start": 101.12, "end": 103.52, "keys": [], "w": [["and", 101.12], ["so", 101.48], ["we", 101.76], ["were", 101.84], ["here.", 102.52]]}, {"en": "And then two months turned into one month, which turned into two weeks.", "ja": "残り2か月は1か月になり、やがて2週間になりました。", "start": 103.52, "end": 107.76, "keys": [{"ph": "turned into", "gl": "〜に変わった"}], "w": [["And", 103.52], ["then", 103.64], ["two", 103.8], ["months", 104.04], ["turned", 104.52], ["into", 104.84], ["one", 105.08], ["month,", 105.32], ["which", 105.96], ["turned", 106.12], ["into", 106.44], ["two", 106.68], ["weeks.", 106.96]]}, {"en": "And one day I woke up with three days until the deadline, still not having written a word,", "ja": "ある朝目覚めると、締切まで3日で、まだ1文字も書いていませんでした。", "start": 107.76, "end": 115.48, "keys": [], "w": [["And", 107.76], ["one", 107.88], ["day", 108.04], ["I", 108.2], ["woke", 108.32], ["up", 108.72], ["with", 109.72], ["three", 110.0], ["days", 110.4], ["until", 110.92], ["the", 111.2], ["deadline,", 112.4], ["still", 113.4], ["not", 113.68], ["having", 114.0], ["written", 114.24], ["a", 114.52], ["word,", 114.72]]}, {"en": "and so I did the only thing I could:", "ja": "そこで、できることを1つだけやりました。", "start": 115.48, "end": 117.56, "keys": [{"ph": "the only thing I could", "gl": "私にできた唯一のこと"}], "w": [["and", 115.48], ["so", 115.56], ["I", 115.72], ["did", 115.84], ["the", 116.0], ["only", 116.12], ["thing", 116.32], ["I", 116.52], ["could:", 116.68]]}, {"en": "I wrote 90 pages over 72 hours, pulling not one but two all-nighters", "ja": "72時間で90ページを書き上げ、徹夜を1回どころか2回もして", "start": 117.56, "end": 121.9, "keys": [{"ph": "all-nighters", "gl": "徹夜"}], "w": [["I", 117.56], ["wrote", 117.68], ["90", 118.08], ["pages", 118.56], ["over", 118.92], ["72", 119.16], ["hours,", 119.64], ["pulling", 120.2], ["not", 120.52], ["one", 120.72], ["but", 120.92], ["two", 121.12], ["all-nighters", 121.4]]}, {"en": "-- humans are not supposed to pull two all-nighters --", "ja": "（人間は徹夜を2回もするようにできていません）", "start": 121.9, "end": 126.44, "keys": [], "w": [["--", 121.9], ["humans", 122.4], ["are", 122.72], ["not", 122.92], ["supposed", 123.12], ["to", 123.44], ["pull", 123.6], ["two", 123.8], ["all-nighters", 125.44], ["--", 125.94]]}, {"en": "sprinted across campus,", "ja": "キャンパスを全力で走り、", "start": 126.44, "end": 128.24, "keys": [], "w": [["sprinted", 126.44], ["across", 127.04], ["campus,", 127.4]]}, {"en": "dove in slow motion, and got it in just at the deadline.", "ja": "スローモーションで飛び込むように、締切ギリギリに提出しました。", "start": 128.24, "end": 132.04, "keys": [{"ph": "just at the deadline", "gl": "締切ギリギリに"}], "w": [["dove", 128.24], ["in", 128.56], ["slow", 128.72], ["motion,", 129.08], ["and", 129.88], ["got", 130.04], ["it", 130.24], ["in", 130.4], ["just", 130.6], ["at", 130.76], ["the", 130.92], ["deadline.", 131.08]]}, {"en": "I thought that was the end of everything.", "ja": "これで全部終わったと思いました。", "start": 132.04, "end": 133.6, "keys": [], "w": [["I", 132.04], ["thought", 132.12], ["that", 132.32], ["was", 132.4], ["the", 132.52], ["end", 132.6], ["of", 132.8], ["everything.", 132.96]]}, {"en": "But a week later I get a call, and it's the school.", "ja": "ところが1週間後、学校から電話がかかってきたんです。", "start": 133.6, "end": 139.17, "keys": [{"ph": "a week later", "gl": "1週間後"}], "w": [["But", 133.6], ["a", 133.72], ["week", 133.84], ["later", 134.0], ["I", 134.24], ["get", 134.32], ["a", 134.44], ["call,", 134.68], ["and", 137.76], ["it's", 137.88], ["the", 137.94], ["school.", 137.97]]}]}, {"id": "brown", "title": "脆弱性の力（TED・冒頭）", "speaker": "Brené Brown", "level": "中〜上級", "videoId": "iCvmsMzlF7o", "startAt": 16, "endAt": 140, "channel": "TED", "lines": [{"en": "So, I'll start with this:", "ja": "まずここから始めます。", "start": 16.88, "end": 17.84, "keys": [], "w": [["So,", 16.88], ["I'll", 17.2], ["start", 17.36], ["with", 17.6], ["this:", 17.68]]}, {"en": "a couple years ago, an event planner called me", "ja": "数年前、あるイベント企画者から電話がありました。", "start": 17.84, "end": 20.16, "keys": [{"ph": "event planner", "gl": "イベント企画者"}], "w": [["a", 17.84], ["couple", 17.92], ["years", 18.24], ["ago,", 18.4], ["an", 18.88], ["event", 19.12], ["planner", 19.44], ["called", 19.76], ["me", 20.0]]}, {"en": "because I was going to do a speaking event.", "ja": "私が講演イベントに出ることになっていたんです。", "start": 20.16, "end": 22.0, "keys": [], "w": [["because", 20.16], ["I", 20.32], ["was", 20.48], ["going", 20.64], ["to", 20.8], ["do", 20.88], ["a", 21.04], ["speaking", 21.2], ["event.", 21.52]]}, {"en": "And she called, and she said, \"I'm really struggling", "ja": "彼女は言いました。「すごく悩んでいるの、", "start": 22.0, "end": 25.04, "keys": [{"ph": "struggling", "gl": "悩んでいる"}], "w": [["And", 22.0], ["she", 22.16], ["called,", 22.32], ["and", 22.56], ["she", 22.72], ["said,", 22.88], ["\"I'm", 24.08], ["really", 24.32], ["struggling", 24.64]]}, {"en": "with how to write about you on the little flyer.\"", "ja": "チラシにあなたのことをどう書けばいいか、と」", "start": 25.04, "end": 27.68, "keys": [], "w": [["with", 25.04], ["how", 25.28], ["to", 25.6], ["write", 25.76], ["about", 26.0], ["you", 26.24], ["on", 26.4], ["the", 26.48], ["little", 26.64], ["flyer.\"", 26.88]]}, {"en": "And I thought, \"Well, what's the struggle?\"", "ja": "私は「何に悩むの？」と思いました。", "start": 27.68, "end": 29.04, "keys": [], "w": [["And", 27.68], ["I", 27.84], ["thought,", 27.92], ["\"Well,", 28.08], ["what's", 28.24], ["the", 28.48], ["struggle?\"", 28.64]]}, {"en": "And she said, \"Well, I saw you speak,", "ja": "彼女は「あなたの講演を見たんだけど、", "start": 29.04, "end": 31.76, "keys": [], "w": [["And", 29.04], ["she", 29.12], ["said,", 29.36], ["\"Well,", 30.48], ["I", 30.8], ["saw", 30.96], ["you", 31.2], ["speak,", 31.36]]}, {"en": "and I'm going to call you a researcher, I think,", "ja": "『研究者』と呼ぼうと思う。でも、", "start": 31.76, "end": 34.48, "keys": [], "w": [["and", 31.76], ["I'm", 32.32], ["going", 32.8], ["to", 32.88], ["call", 32.96], ["you", 33.2], ["a", 33.36], ["researcher,", 33.44], ["I", 34.16], ["think,", 34.24]]}, {"en": "but I'm afraid if I call you a researcher, no one will come,", "ja": "研究者と書いたら、誰も来ない気がするの。", "start": 34.48, "end": 36.88, "keys": [], "w": [["but", 34.48], ["I'm", 34.64], ["afraid", 34.8], ["if", 35.12], ["I", 35.28], ["call", 35.36], ["you", 35.52], ["a", 35.6], ["researcher,", 35.68], ["no", 36.08], ["one", 36.24], ["will", 36.4], ["come,", 36.56]]}, {"en": "because they'll think you're boring and irrelevant.\" (Laughter)", "ja": "退屈で関係ない人だと思われてしまうから」（笑）", "start": 36.88, "end": 41.12, "keys": [{"ph": "irrelevant", "gl": "関係のない・的はずれな"}], "w": [["because", 36.88], ["they'll", 37.12], ["think", 37.28], ["you're", 37.52], ["boring", 37.68], ["and", 38.0], ["irrelevant.\"", 38.16], ["(Laughter)", 39.64]]}, {"en": "And I was like, \"Okay.\"", "ja": "私は「なるほど」と。", "start": 41.12, "end": 42.48, "keys": [], "w": [["And", 41.12], ["I", 41.52], ["was", 41.72], ["like,", 41.92], ["\"Okay.\"", 42.08]]}, {"en": "And she said, \"But the thing I liked about your talk", "ja": "彼女は言いました。「でも、あなたの話で好きなのは、", "start": 42.48, "end": 45.04, "keys": [], "w": [["And", 42.48], ["she", 42.56], ["said,", 42.72], ["\"But", 43.52], ["the", 43.76], ["thing", 43.84], ["I", 44.08], ["liked", 44.16], ["about", 44.4], ["your", 44.56], ["talk", 44.8]]}, {"en": "is you're a storyteller.\"", "ja": "あなたがストーリーテラー（語り手）だというところなの」", "start": 45.04, "end": 46.4, "keys": [{"ph": "storyteller", "gl": "ストーリーテラー（語り手）"}], "w": [["is", 45.04], ["you're", 45.44], ["a", 45.6], ["storyteller.\"", 45.76]]}, {"en": "So I think what I'll do is just call you a storyteller.\"", "ja": "だからストーリーテラーと呼ぶことにするわ」", "start": 46.4, "end": 49.92, "keys": [], "w": [["So", 46.4], ["I", 46.72], ["think", 46.88], ["what", 47.04], ["I'll", 47.28], ["do", 47.36], ["is", 47.6], ["just", 47.68], ["call", 47.84], ["you", 48.08], ["a", 48.24], ["storyteller.\"", 48.32]]}, {"en": "And of course, the academic, insecure part of me was like,", "ja": "もちろん、学者の世界の不安な部分が顔を出して、", "start": 49.92, "end": 53.76, "keys": [{"ph": "insecure", "gl": "不安な・自信のない"}], "w": [["And", 49.92], ["of", 50.08], ["course,", 50.24], ["the", 50.48], ["academic,", 50.72], ["insecure", 51.76], ["part", 52.32], ["of", 52.56], ["me", 52.64], ["was", 52.88], ["like,", 53.04]]}, {"en": "\"You're going to call me a what?\"", "ja": "私は「何と呼ぶって？」と。", "start": 53.76, "end": 55.28, "keys": [], "w": [["\"You're", 53.76], ["going", 53.96], ["to", 54.06], ["call", 54.16], ["me", 54.32], ["a", 54.48], ["what?\"", 54.56]]}, {"en": "And she said, \"I'm going to call you a storyteller.\"", "ja": "彼女は「ストーリーテラーよ」と言いました。", "start": 55.28, "end": 57.36, "keys": [], "w": [["And", 55.28], ["she", 55.44], ["said,", 55.6], ["\"I'm", 55.84], ["going", 56.0], ["to", 56.08], ["call", 56.16], ["you", 56.32], ["a", 56.48], ["storyteller.\"", 56.64]]}, {"en": "And I was like, \"Why not 'magic pixie'?\" (Laughter)", "ja": "私は「『魔法の妖精』じゃダメなの？」（笑）", "start": 57.36, "end": 62.56, "keys": [{"ph": "magic pixie", "gl": "魔法の妖精"}], "w": [["And", 57.36], ["I", 57.52], ["was", 57.6], ["like,", 57.68], ["\"Why", 59.28], ["not", 59.52], ["'magic", 61.04], ["pixie'?\"", 61.8], ["(Laughter)", 62.18]]}, {"en": "I was like, \"Let me think about this for a second.\"", "ja": "「ちょっと考えさせて」と思いました。", "start": 62.56, "end": 67.28, "keys": [], "w": [["I", 62.56], ["was", 62.64], ["like,", 62.8], ["\"Let", 64.96], ["me", 65.12], ["think", 65.2], ["about", 65.36], ["this", 65.6], ["for", 65.68], ["a", 65.84], ["second.\"", 65.92]]}, {"en": "I tried to call deep on my courage.", "ja": "勇気を深く呼び起こそうとしました。", "start": 67.28, "end": 69.84, "keys": [{"ph": "courage", "gl": "勇気"}], "w": [["I", 67.28], ["tried", 67.44], ["to", 67.68], ["call", 67.76], ["deep", 68.0], ["on", 68.24], ["my", 68.32], ["courage.", 68.48]]}, {"en": "And I thought, you know, I am a storyteller.", "ja": "そして思ったんです。私は確かにストーリーテラーだ、と。", "start": 69.84, "end": 72.96, "keys": [], "w": [["And", 69.84], ["I", 70.0], ["thought,", 70.16], ["you", 71.2], ["know,", 71.36], ["I", 71.44], ["am", 71.52], ["a", 71.68], ["storyteller.", 71.76]]}, {"en": "I'm a qualitative researcher.", "ja": "私は質的研究者です。", "start": 72.96, "end": 74.24, "keys": [{"ph": "qualitative researcher", "gl": "質的研究者"}], "w": [["I'm", 72.96], ["a", 73.2], ["qualitative", 73.28], ["researcher.", 73.76]]}, {"en": "I collect stories; that's what I do.", "ja": "物語を集めるのが私の仕事です。", "start": 74.24, "end": 76.56, "keys": [{"ph": "collect stories", "gl": "物語を集める"}], "w": [["I", 74.24], ["collect", 74.32], ["stories;", 74.64], ["that's", 75.04], ["what", 75.2], ["I", 75.36], ["do.", 75.52]]}, {"en": "And maybe stories are just data with a soul.", "ja": "そして、物語とは魂のこもったデータなのかもしれません。", "start": 76.56, "end": 79.52, "keys": [{"ph": "data with a soul", "gl": "魂のこもったデータ"}], "w": [["And", 76.56], ["maybe", 76.8], ["stories", 77.2], ["are", 77.68], ["just", 77.76], ["data", 78.0], ["with", 78.32], ["a", 78.48], ["soul.", 78.56]]}, {"en": "And maybe I'm just a storyteller.", "ja": "そして私は、ただのストーリーテラーなのかもしれない。", "start": 79.52, "end": 81.64, "keys": [], "w": [["And", 79.52], ["maybe", 79.68], ["I'm", 80.0], ["just", 80.32], ["a", 81.12], ["storyteller.", 81.28]]}, {"en": "And so I said, \"You know what?\"", "ja": "そこで私は言いました。「ねえ、", "start": 81.64, "end": 83.6, "keys": [], "w": [["And", 81.64], ["so", 82.0], ["I", 82.24], ["said,", 82.32], ["\"You", 82.48], ["know", 82.64], ["what?\"", 82.72]]}, {"en": "Why don't you just say I'm a researcher-storyteller.\"", "ja": "『研究者ストーリーテラー』と書けばいいじゃない」", "start": 83.6, "end": 86.32, "keys": [], "w": [["Why", 83.6], ["don't", 83.76], ["you", 83.92], ["just", 84.08], ["say", 84.16], ["I'm", 84.32], ["a", 84.48], ["researcher-storyteller.\"", 85.4]]}, {"en": "And she went, \"Ha ha. There's no such thing.\" (Laughter)", "ja": "すると彼女は「ハハ、そんなもの存在しないわ」（笑）", "start": 86.32, "end": 91.6, "keys": [], "w": [["And", 86.32], ["she", 86.48], ["went,", 86.64], ["\"Ha", 87.64], ["ha.", 88.14], ["There's", 88.64], ["no", 88.88], ["such", 89.12], ["thing.\"", 89.44], ["(Laughter)", 90.52]]}, {"en": "So I'm a researcher-storyteller, and I'm going to talk to you today --", "ja": "私は研究者ストーリーテラーです。今日は皆さんに――", "start": 91.6, "end": 95.52, "keys": [], "w": [["So", 91.6], ["I'm", 91.76], ["a", 91.92], ["researcher-storyteller,", 93.04], ["and", 94.16], ["I'm", 94.32], ["going", 94.48], ["to", 94.56], ["talk", 94.72], ["to", 94.96], ["you", 95.04], ["today", 95.12], ["--", 95.32]]}, {"en": "we're talking about expanding perception --", "ja": "知覚を広げることについて話します。", "start": 95.52, "end": 97.36, "keys": [{"ph": "expanding perception", "gl": "知覚を広げること"}], "w": [["we're", 95.52], ["talking", 95.76], ["about", 96.08], ["expanding", 96.24], ["perception", 96.88], ["--", 97.12]]}, {"en": "and so I want to talk to you and tell some stories about a piece of my research", "ja": "私の研究の一端について、物語を交えてお話ししたいんです。", "start": 97.36, "end": 102.16, "keys": [], "w": [["and", 97.36], ["so", 97.52], ["I", 97.68], ["want", 97.76], ["to", 97.92], ["talk", 98.0], ["to", 98.24], ["you", 98.4], ["and", 98.56], ["tell", 98.72], ["some", 98.88], ["stories", 99.12], ["about", 99.52], ["a", 100.24], ["piece", 100.4], ["of", 100.64], ["my", 100.72], ["research", 101.04]]}, {"en": "that fundamentally expanded my perception", "ja": "私の知覚を根本から広げた研究について、です。", "start": 102.16, "end": 105.36, "keys": [{"ph": "fundamentally", "gl": "根本的に"}], "w": [["that", 102.16], ["fundamentally", 102.88], ["expanded", 103.52], ["my", 103.92], ["perception", 104.08]]}, {"en": "and really actually changed the way that I live and love and work and parent.", "ja": "それが、私の生き方、愛し方、働き方、子育ての仕方を実際に変えました。", "start": 105.36, "end": 110.56, "keys": [{"ph": "changed the way", "gl": "〜のあり方を変えた"}], "w": [["and", 105.36], ["really", 105.52], ["actually", 105.84], ["changed", 106.16], ["the", 106.48], ["way", 106.56], ["that", 106.72], ["I", 106.96], ["live", 107.12], ["and", 107.6], ["love", 107.76], ["and", 108.24], ["work", 108.48], ["and", 108.8], ["parent.", 108.96]]}, {"en": "And this is where my story starts.", "ja": "私の物語はここから始まります。", "start": 110.56, "end": 112.96, "keys": [], "w": [["And", 110.56], ["this", 110.64], ["is", 110.8], ["where", 110.88], ["my", 111.12], ["story", 111.28], ["starts.", 111.6]]}, {"en": "When I was a young researcher, doctoral student, my first year,", "ja": "若い研究者だった頃、博士課程1年目のとき、", "start": 112.96, "end": 116.32, "keys": [], "w": [["When", 112.96], ["I", 113.2], ["was", 113.28], ["a", 113.44], ["young", 113.52], ["researcher,", 113.76], ["doctoral", 114.32], ["student,", 114.72], ["my", 115.68], ["first", 115.84], ["year,", 116.08]]}, {"en": "I had a research professor who said to us,", "ja": "研究教授が私たちにこう言いました。", "start": 116.32, "end": 119.68, "keys": [], "w": [["I", 116.32], ["had", 116.4], ["a", 116.48], ["research", 116.56], ["professor", 116.96], ["who", 117.84], ["said", 118.64], ["to", 118.8], ["us,", 119.04]]}, {"en": "\"Here's the thing, if you cannot measure it, it does not exist.\"", "ja": "「いいか、測れないものは存在しないんだ」と。", "start": 119.68, "end": 125.36, "keys": [{"ph": "measure", "gl": "測る・測定する"}], "w": [["\"Here's", 119.68], ["the", 120.0], ["thing,", 120.16], ["if", 120.96], ["you", 121.12], ["cannot", 121.36], ["measure", 121.76], ["it,", 122.08], ["it", 122.32], ["does", 122.48], ["not", 122.72], ["exist.\"", 123.04]]}, {"en": "And I thought he was just sweet-talking me.", "ja": "私は、先生がお世辞を言っているのだと思いました。", "start": 125.36, "end": 127.12, "keys": [{"ph": "sweet-talking", "gl": "お世辞を言う・甘く誘う"}], "w": [["And", 125.36], ["I", 125.52], ["thought", 125.68], ["he", 125.84], ["was", 126.0], ["just", 126.08], ["sweet-talking", 126.48], ["me.", 126.88]]}, {"en": "I was like, \"Really?\" and he was like, \"Absolutely.\"", "ja": "「本当に？」と聞くと、先生は「もちろんだ」と。", "start": 127.12, "end": 129.96, "keys": [], "w": [["I", 127.12], ["was", 127.2], ["like,", 127.44], ["\"Really?\"", 128.4], ["and", 128.8], ["he", 128.92], ["was", 128.98], ["like,", 129.04], ["\"Absolutely.\"", 129.28]]}, {"en": "And so you have to understand that I have a bachelor's and a master's in social work,", "ja": "理解してほしいのですが、私はソーシャルワークで学士と修士を取り、", "start": 129.96, "end": 137.48, "keys": [{"ph": "bachelor's and a master's", "gl": "学士号と修士号"}], "w": [["And", 129.96], ["so", 130.64], ["you", 130.8], ["have", 130.96], ["to", 131.04], ["understand", 131.2], ["that", 131.68], ["I", 131.84], ["have", 132.0], ["a", 133.04], ["bachelor's", 133.2], ["and", 135.04], ["a", 135.52], ["master's", 135.76], ["in", 136.0], ["social", 136.08], ["work,", 136.4]]}, {"en": "and I was getting my Ph.D. in social work, so my entire academic career", "ja": "博士課程もソーシャルワークでした。つまり私の学問人生のすべてが――", "start": 137.48, "end": 142.56, "keys": [], "w": [["and", 137.48], ["I", 138.02], ["was", 138.56], ["getting", 139.96], ["my", 140.66], ["Ph.D.", 141.01], ["in", 141.36], ["social", 141.36], ["work,", 141.36], ["so", 141.36], ["my", 141.36], ["entire", 141.36], ["academic", 141.36], ["career", 141.36]]}]}]
+;
+let player = null, playerReady = false, current = null, detailLesson = null;
+let curIdx = -1, curWord = -1, timer = null;
+let repeatLine = false;
+let subMode = 'both'; // both | en | off
+let jaMode = localStorage.getItem('evp_ja_mode') || 'std'; // std | kansai
+function jaOf(ln) { return jaMode === 'kansai' ? (ln.jaKansai || ln.ja || '') : (ln.jaStd || ln.ja || ''); }
+const RATES = [1, 0.75, 1.25, 1.5, 0.5];
+let rateIdx = 0;
+let channelFilter = 'すべて';
+
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } },
+  set(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
+};
+let saved = store.get('evp_saved', []);
+let myWords = store.get('evp_words', []);
+let prog = store.get('evp_prog', {});
+let quizStat = store.get('evp_quiz', { a: 0, c: 0 });
+const sKey = (lid, i) => lid + ':' + i;
+const wKey = (lid, i, k) => lid + ':' + i + ':' + k;
+const isSaved = (lid, i) => saved.includes(sKey(lid, i));
+const hasWord = (lid, i, k) => myWords.includes(wKey(lid, i, k));
+function toggleSave(lid, i) {
+  const k = sKey(lid, i), p = saved.indexOf(k);
+  if (p >= 0) saved.splice(p, 1); else saved.push(k);
+  store.set('evp_saved', saved);
+}
+function toggleWord(lid, i, k) {
+  const key = wKey(lid, i, k), p = myWords.indexOf(key);
+  if (p >= 0) myWords.splice(p, 1); else myWords.push(key);
+  store.set('evp_words', myWords);
+}
+const _imp = store.get('evp_imported', []);
+_imp.forEach(l => { if (l && l.videoId && !LESSONS.some(x => x.videoId === l.videoId)) LESSONS.push(l); });
+function persistImported(lesson) {
+  const arr = store.get('evp_imported', []).filter(x => x.videoId !== lesson.videoId);
+  arr.unshift(lesson);
+  store.set('evp_imported', arr.slice(0, 20));
+}
+const fmt = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+// word metas for a line: real per-word timings when ln.w exists
+function lineWords(ln) {
+  let words, ats;
+  if (ln.w && ln.w.length) { words = ln.w.map(x => x[0]); ats = ln.w.map(x => x[1]); }
+  else {
+    words = ln.en.split(/\s+/);
+    let acc = 0; ats = words.map(w => { const a = ln.start + (acc / ln.en.length) * (ln.end - ln.start); acc += w.length + 1; return a; });
+  }
+  const metas = words.map((w, i) => ({ w, at: ats[i], kw: false, key: null }));
+  (ln.keys || []).forEach(k => {
+    const pos = ln.en.toLowerCase().indexOf(k.ph.toLowerCase());
+    if (pos < 0) return;
+    let acc = 0;
+    words.forEach((w, wi) => {
+      const st = acc, en = acc + w.length;
+      if (en > pos && st < pos + k.ph.length) { metas[wi].kw = true; metas[wi].key = k; }
+      acc = en + 1;
+    });
+  });
+  return metas;
+}
+
+/* ---------- tabs ---------- */
+function showTab(name) {
+  ['lessons', 'saved', 'quiz', 'record'].forEach(n => $('tab-' + n).classList.toggle('active', n === name));
+  $('view-list').classList.toggle('hidden', name !== 'lessons');
+  $('view-detail').classList.add('hidden');
+  $('view-pick').classList.add('hidden');
+  $('view-player').classList.add('hidden');
+  $('view-saved').classList.toggle('hidden', name !== 'saved');
+  $('view-quiz').classList.toggle('hidden', name !== 'quiz');
+  $('view-record').classList.toggle('hidden', name !== 'record');
+  $('top-head').classList.remove('hidden'); $('top-tabs').classList.remove('hidden'); $('rights-note').classList.remove('hidden');
+  if (name === 'saved') renderSaved();
+  if (name === 'quiz') renderQuiz(null);
+  if (name === 'record') renderRecord();
+  if (name !== 'lessons') pausePlayer();
+}
+$('tab-lessons').onclick = () => showTab('lessons');
+$('tab-saved').onclick = () => showTab('saved');
+$('tab-quiz').onclick = () => showTab('quiz');
+$('tab-record').onclick = () => showTab('record');
+function pausePlayer() { if (player && player.pauseVideo) { try { player.pauseVideo(); } catch (e) {} } }
+
+/* ---------- lesson list ---------- */
+function wordCount(l) { return l.lines.reduce((a, ln) => a + ln.en.split(/\s+/).length, 0); }
+function segLen(l) { return fmt(l.endAt - l.startAt); }
+function renderChips() {
+  const chans = ['すべて', ...new Set(LESSONS.map(l => l.channel))];
+  $('channel-chips').innerHTML = chans.map(c =>
+    `<button class="chip ${c === channelFilter ? 'active' : ''}" data-c="${c}">${c === 'すべて' ? 'すべて' : c + 'から探す'}</button>`).join('');
+  document.querySelectorAll('#channel-chips .chip').forEach(b => b.onclick = () => { channelFilter = b.dataset.c; renderChips(); renderList(); });
+}
+function renderList() {
+  const list = LESSONS.map((l, i) => ({ l, i })).filter(x => channelFilter === 'すべて' || x.l.channel === channelFilter);
+  $('lesson-list').innerHTML = list.map(({ l, i }) => {
+    const p = Math.round(((prog[l.id] ?? -1) + 1) / l.lines.length * 100);
+    return `<div class="lesson-card" data-i="${i}"><img src="https://i.ytimg.com/vi/${l.videoId}/hqdefault.jpg" alt="">` +
+      `<div class="body"><div class="t">${l.title}</div>` +
+      `<div class="m">⏱ ${segLen(l)} ・ フレーズ ${l.lines.length} ・ 単語 ${wordCount(l)} ・ ${l.speaker}／${l.level}</div>` +
+      (p > 0 ? `<div class="prog"><div style="width:${p}%"></div></div>` : '') +
+      `</div></div>`;
+  }).join('');
+  document.querySelectorAll('.lesson-card').forEach(c => c.onclick = () => openDetail(LESSONS[+c.dataset.i]));
+}
+renderChips();
+renderList();
+
+/* ---------- detail ---------- */
+function openDetail(lesson) {
+  detailLesson = lesson;
+  pausePlayer();
+  $('view-list').classList.add('hidden'); $('view-saved').classList.add('hidden'); $('view-quiz').classList.add('hidden'); $('view-record').classList.add('hidden');
+  $('view-player').classList.add('hidden'); $('view-pick').classList.add('hidden');
+  $('view-detail').classList.remove('hidden');
+  $('d-thumb').src = `https://i.ytimg.com/vi/${lesson.videoId}/hqdefault.jpg`;
+  $('d-title').textContent = lesson.title;
+  $('d-meta').textContent = `⏱ ${segLen(lesson)}　🗂 フレーズ ${lesson.lines.length}　💬 単語 ${wordCount(lesson)}`;
+  showDetailTab('lesson');
+  renderDetailWords();
+  window.scrollTo(0, 0);
+}
+function showDetailTab(which) {
+  $('dtab-lesson').classList.toggle('active', which === 'lesson');
+  $('dtab-words').classList.toggle('active', which === 'words');
+  $('d-lesson-pane').classList.toggle('hidden', which !== 'lesson');
+  $('d-words-pane').classList.toggle('hidden', which !== 'words');
+}
+$('dtab-lesson').onclick = () => showDetailTab('lesson');
+$('dtab-words').onclick = () => showDetailTab('words');
+$('btn-back-list').onclick = () => { showTab('lessons'); renderList(); };
+$('btn-watch').onclick = () => openLesson(detailLesson);
+$('node-video').onclick = () => openLesson(detailLesson);
+$('node-words').onclick = () => startPick(detailLesson);
+$('node-quiz').onclick = () => { showTab('quiz'); renderQuiz(detailLesson); };
+
+function lessonKeys(lesson) {
+  const out = [];
+  lesson.lines.forEach((ln, i) => (ln.keys || []).forEach((k, ki) => out.push({ lesson, lineIdx: i, keyIdx: ki, ph: k.ph, gl: k.gl, ex: ln.en })));
+  return out;
+}
+function renderDetailWords() {
+  const ks = lessonKeys(detailLesson);
+  $('d-words').innerHTML = ks.length ? ks.map(k =>
+    `<div class="word-row"><div><div class="w">${esc(k.ph)}</div><div class="g">${esc(k.gl)}</div></div>` +
+    `<button data-w="${k.lineIdx}:${k.keyIdx}" class="${hasWord(k.lesson.id, k.lineIdx, k.keyIdx) ? 'added' : ''}">${hasWord(k.lesson.id, k.lineIdx, k.keyIdx) ? '追加済み' : '追加する'}</button></div>`).join('')
+    : '<div class="empty">このレッスンの単語はまだありません。</div>';
+  document.querySelectorAll('#d-words button[data-w]').forEach(b => b.onclick = () => {
+    const [i, ki] = b.dataset.w.split(':').map(Number);
+    toggleWord(detailLesson.id, i, ki); renderDetailWords();
+  });
+}
+
+/* ---------- word pick flow ---------- */
+let pick = null;
+function startPick(lesson) {
+  const ks = lessonKeys(lesson);
+  if (!ks.length) return;
+  pick = { lesson, ks, i: 0 };
+  $('view-detail').classList.add('hidden');
+  $('view-pick').classList.remove('hidden');
+  renderPick();
+  window.scrollTo(0, 0);
+}
+function renderPick() {
+  const { ks, i, lesson } = pick;
+  $('pick-bar').style.width = Math.round(i / ks.length * 100) + '%';
+  if (i >= ks.length) {
+    $('pick-box').innerHTML = `<div class="pick-card"><div class="w">完了</div><div class="ex">選んだ単語は「保存リスト」とクイズに出ます。</div></div>` +
+      `<div class="pick-btns"><button id="pick-done">レッスンへもどる</button></div>`;
+    $('pick-done').onclick = () => { $('view-pick').classList.add('hidden'); openDetail(lesson); };
+    return;
+  }
+  const k = ks[i];
+  $('pick-box').innerHTML =
+    `<div class="pick-card"><div class="w">${esc(k.ph)}</div><div class="ex">${esc(k.ex)}</div><div class="gl">${esc(k.gl)}</div></div>` +
+    `<div class="pick-btns"><button id="pick-no">追加しない</button><button class="add" id="pick-yes">追加する</button></div>`;
+  $('pick-no').onclick = () => { if (hasWord(k.lesson.id, k.lineIdx, k.keyIdx)) toggleWord(k.lesson.id, k.lineIdx, k.keyIdx); pick.i++; renderPick(); };
+  $('pick-yes').onclick = () => { if (!hasWord(k.lesson.id, k.lineIdx, k.keyIdx)) toggleWord(k.lesson.id, k.lineIdx, k.keyIdx); pick.i++; renderPick(); };
+}
+$('btn-pick-back').onclick = () => { $('view-pick').classList.add('hidden'); if (detailLesson) openDetail(detailLesson); else showTab('lessons'); };
+
+/* ---------- player ---------- */
+function openLesson(lesson) {
+  current = lesson; curIdx = -1; curWord = -1;
+  repeatLine = false;
+  $('btn-repeat-line').classList.remove('on');
+  ['view-list', 'view-detail', 'view-pick', 'view-saved', 'view-quiz', 'view-record'].forEach(v => $(v).classList.add('hidden'));
+  $('top-head').classList.add('hidden'); $('top-tabs').classList.add('hidden'); $('rights-note').classList.add('hidden');
+  $('view-player').classList.remove('hidden');
+  $('p-title').textContent = lesson.title;
+  $('p-note').classList.toggle('hidden', !lesson.jaPartial);
+  hideWordPop();
+  renderLines();
+  const start = () => player.loadVideoById({ videoId: lesson.videoId, startSeconds: lesson.startAt });
+  if (playerReady && player) start();
+  else { const w = setInterval(() => { if (playerReady && player) { clearInterval(w); start(); } }, 300); }
+  if (timer) clearInterval(timer);
+  timer = setInterval(tick, 100);
+  window.scrollTo(0, 0);
+}
+$('btn-close-player').onclick = () => {
+  pausePlayer(); if (timer) clearInterval(timer);
+  $('view-player').classList.add('hidden');
+  if (detailLesson) openDetail(detailLesson); else showTab('lessons');
+  renderList();
+};
+
+function renderLines() {
+  $('lines').innerHTML = current.lines.map((ln, i) => {
+    const words = lineWords(ln).map((m, wi) =>
+      `<span class="w${m.kw ? ' kw' : ''}" data-w="${wi}" data-line="${i}">${esc(m.w)}</span>`).join(' ');
+    return `<div class="line" id="line-${i}"><div class="ts">${fmt(ln.start)}</div>` +
+      `<div class="en">${subMode === 'off' ? '' : words}</div>` +
+      (subMode === 'both' ? `<div class="ja">${esc(jaOf(ln))}</div>` : '') +
+      `<button class="bm ${isSaved(current.id, i) ? 'saved' : ''}" data-i="${i}">🔖</button></div>`;
+  }).join('');
+  document.querySelectorAll('#lines .line').forEach(el => {
+    el.onclick = e => {
+      if (e.target.classList.contains('bm') || e.target.classList.contains('w')) return;
+      seekLine(+el.id.replace('line-', ''));
+    };
+  });
+  document.querySelectorAll('#lines .bm').forEach(b => b.onclick = () => {
+    toggleSave(current.id, +b.dataset.i); b.classList.toggle('saved');
+  });
+  document.querySelectorAll('#lines .en .w').forEach(s => s.onclick = e => {
+    e.stopPropagation();
+    showWordPop(+s.dataset.line, +s.dataset.w);
+  });
+}
+
+function showWordPop(lineIdx, wordIdx) {
+  if (!current) return;
+  const ln = current.lines[lineIdx];
+  const metas = lineWords(ln);
+  const m = metas[wordIdx];
+  if (!m) return;
+  const pop = $('word-pop');
+  pop.innerHTML = `<div class="w">${esc(m.key ? m.key.ph : m.w)}</div>` +
+    `<div class="g">${m.key ? esc(m.key.gl) : esc(jaOf(ln))}</div>` +
+    `<button id="wp-play">この文を再生</button> <button id="wp-close" style="background:#e8e2d2">閉じる</button>`;
+  pop.classList.remove('hidden');
+  $('wp-play').onclick = () => { hideWordPop(); seekLine(lineIdx); };
+  $('wp-close').onclick = hideWordPop;
+}
+function hideWordPop() { $('word-pop').classList.add('hidden'); }
+
+function seekLine(i) {
+  if (!player || !current || i < 0 || i >= current.lines.length) return;
+  curIdx = i; curWord = -1;
+  player.seekTo(current.lines[i].start + 0.01, true);
+  player.playVideo();
+  updateNow();
+}
+
+function tick() {
+  if (!player || !player.getCurrentTime || !current) return;
+  let t;
+  try { t = player.getCurrentTime(); } catch (e) { return; }
+  const dur = (player.getDuration && player.getDuration()) || current.endAt;
+  $('t-cur').textContent = fmt(t);
+  $('t-dur').textContent = fmt(dur);
+  const span = current.endAt - current.startAt;
+  const pct = Math.min(100, Math.max(0, (t - current.startAt) / span * 100));
+  const seek = $('seek');
+  seek.value = pct;
+  seek.style.background = `linear-gradient(90deg, #f5a623 ${pct}%, #33373f ${pct}%)`;
+  if (t >= current.endAt) { player.pauseVideo(); return; }
+  let idx = current.lines.findIndex(l => t >= l.start && t < l.end);
+  if (idx === -1) return;
+  if (repeatLine && idx !== curIdx && curIdx >= 0) { player.seekTo(current.lines[curIdx].start + 0.01, true); return; }
+  if (idx !== curIdx) {
+    curIdx = idx; curWord = -1;
+    document.querySelectorAll('#lines .w.cur').forEach(s => s.classList.remove('cur'));
+    updateNow();
+  }
+  const metas = lineWords(current.lines[curIdx]);
+  let wi = -1;
+  for (let j = 0; j < metas.length; j++) { if (t >= metas[j].at) wi = j; }
+  if (wi !== curWord && wi >= 0) {
+    curWord = wi;
+    const lineEl = $('line-' + curIdx);
+    if (lineEl) lineEl.querySelectorAll('.en .w').forEach((s, j) => s.classList.toggle('cur', j === wi));
+  }
+  if ((prog[current.id] ?? -1) < curIdx) { prog[current.id] = curIdx; store.set('evp_prog', prog); }
+}
+
+function updateNow() {
+  document.querySelectorAll('#lines .line').forEach((el, i) => el.classList.toggle('current', i === curIdx));
+  const el = $('line-' + curIdx);
+  if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+
+$('btn-prev').onclick = () => seekLine(curIdx - 1);
+$('btn-next').onclick = () => seekLine(curIdx + 1);
+$('btn-play').onclick = () => {
+  if (!player) return;
+  if (player.getPlayerState() === 1) player.pauseVideo(); else player.playVideo();
+};
+$('btn-rate').onclick = () => {
+  rateIdx = (rateIdx + 1) % RATES.length;
+  if (player) player.setPlaybackRate(RATES[rateIdx]);
+  $('btn-rate').textContent = RATES[rateIdx] + 'x';
+};
+$('seek').addEventListener('input', e => {
+  if (!player || !current) return;
+  const span = current.endAt - current.startAt;
+  const t = current.startAt + span * (+e.target.value / 100);
+  curIdx = -1; curWord = -1;
+  player.seekTo(t, true);
+});
+$('btn-repeat-line').onclick = e => { repeatLine = !repeatLine; e.target.classList.toggle('on', repeatLine); };
+$('btn-submode').onclick = e => {
+  subMode = subMode === 'both' ? 'en' : subMode === 'en' ? 'off' : 'both';
+  e.target.textContent = '字幕：' + (subMode === 'both' ? '日英' : subMode === 'en' ? '英語のみ' : 'オフ');
+  renderLines(); curWord = -1; updateNow();
+};
+$('btn-jamode').textContent = '日本語：' + (jaMode === 'kansai' ? '関西弁' : 'ふつう');
+$('btn-jamode').onclick = e => {
+  jaMode = jaMode === 'kansai' ? 'std' : 'kansai';
+  localStorage.setItem('evp_ja_mode', jaMode);
+  e.target.textContent = '日本語：' + (jaMode === 'kansai' ? '関西弁' : 'ふつう');
+  renderLines(); curWord = -1; updateNow();
+};
+
+/* ---------- saved ---------- */
+function renderSaved() {
+  const phraseItems = [];
+  LESSONS.forEach(l => l.lines.forEach((ln, i) => { if (isSaved(l.id, i)) phraseItems.push({ l, ln }); }));
+  const wordItems = [];
+  LESSONS.forEach(l => lessonKeys(l).forEach(k => { if (hasWord(l.id, k.lineIdx, k.keyIdx)) wordItems.push(k); }));
+  let html = '<div class="unit-label" style="text-align:left">保存した単語</div>';
+  html += wordItems.length ? wordItems.map(k =>
+    `<div class="word-row"><div><div class="w">${esc(k.ph)}</div><div class="g">${esc(k.gl)}</div></div></div>`).join('')
+    : '<div class="empty">まだありません。レッスンの「単語」から追加できます。</div>';
+  html += '<div class="unit-label" style="text-align:left;margin-top:18px">保存したフレーズ</div>';
+  html += phraseItems.length ? phraseItems.map(x =>
+    `<div class="saved-line"><div class="en">${esc(x.ln.en)}</div><div class="ja">${esc(jaOf(x.ln))}</div><div class="src">${esc(x.l.title)}</div></div>`).join('')
+    : '<div class="empty">まだありません。再生画面の字幕の 🔖 で保存できます。</div>';
+  $('saved-list').innerHTML = html;
+}
+
+/* ---------- record ---------- */
+function renderRecord() {
+  const studied = LESSONS.reduce((a, l) => a + ((prog[l.id] ?? -1) + 1), 0);
+  const total = LESSONS.reduce((a, l) => a + l.lines.length, 0);
+  $('record-box').innerHTML =
+    `<div class="stat-grid">` +
+    `<div class="stat"><div class="n">${studied}</div><div class="l">学習したフレーズ（全${total}）</div></div>` +
+    `<div class="stat"><div class="n">${myWords.length}</div><div class="l">保存した単語</div></div>` +
+    `<div class="stat"><div class="n">${saved.length}</div><div class="l">保存したフレーズ</div></div>` +
+    `<div class="stat"><div class="n">${quizStat.c}/${quizStat.a}</div><div class="l">クイズ正解／回答</div></div></div>` +
+    LESSONS.map(l => {
+      const p = Math.round(((prog[l.id] ?? -1) + 1) / l.lines.length * 100);
+      return `<div class="saved-line"><div class="en" style="font-size:14px">${esc(l.title)}</div><div class="prog"><div style="width:${p}%"></div></div><div class="ja">${p}%</div></div>`;
+    }).join('');
+}
+
+/* ---------- quiz ---------- */
+let quizState = null;
+function renderQuiz(lesson) {
+  let pool = [];
+  LESSONS.forEach(l => lessonKeys(l).forEach(k => { if (hasWord(l.id, k.lineIdx, k.keyIdx)) pool.push(k); }));
+  if (!pool.length) LESSONS.forEach(l => lessonKeys(l).forEach(k => pool.push(k)));
+  if (lesson) { const own = lessonKeys(lesson); if (own.length) pool = own; }
+  if (!pool.length) { $('quiz-box').innerHTML = '<div class="empty">クイズに使う単語がありません。</div>'; return; }
+  if (!quizState || quizState.pool !== pool) quizState = { pool, i: 0 };
+  const q = pool[Math.floor(Math.random() * pool.length)];
+  const others = pool.filter(x => x.gl !== q.gl).sort(() => Math.random() - 0.5).slice(0, 3);
+  const choices = [q, ...others].sort(() => Math.random() - 0.5);
+  quizState.i++;
+  $('quiz-box').innerHTML =
+    `<div class="pick-progress"><div style="width:${Math.min(100, quizState.i * 10)}%"></div></div>` +
+    `<div class="quiz-q"><div class="ask">この単語の意味は？</div><div class="word">${esc(q.ph)}</div>` +
+    `<div class="ex">${esc(q.ex)}</div>` +
+    choices.map(c => `<button class="choice" data-gl="${encodeURIComponent(c.gl)}">${esc(c.gl)}</button>`).join('') +
+    `<button class="quiz-next" id="quiz-next">次の問題</button></div>` +
+    `<p class="empty">保存した単語がある場合は、その単語から出題されます。</p>`;
+  let answered = false;
+  document.querySelectorAll('#quiz-box .choice[data-gl]').forEach(b => b.onclick = () => {
+    const ok = decodeURIComponent(b.dataset.gl) === q.gl;
+    b.classList.add(ok ? 'correct' : 'wrong');
+    if (!answered) { answered = true; quizStat.a++; if (ok) quizStat.c++; store.set('evp_quiz', quizStat); }
+    if (!ok) document.querySelectorAll('#quiz-box .choice[data-gl]').forEach(x => {
+      if (decodeURIComponent(x.dataset.gl) === q.gl) x.classList.add('correct');
+    });
+  });
+  $('quiz-next').onclick = () => renderQuiz(lesson);
+}
+
+function onYouTubeIframeAPIReady() {
+  player = new YT.Player('player', {
+    width: '100%', height: '100%',
+    playerVars: { rel: 0, playsinline: 1, controls: 0, modestbranding: 1 },
+    events: {
+      onReady: () => { playerReady = true; },
+      onStateChange: e => { $('btn-play').textContent = e.data === 1 ? '⏸' : '▶'; }
+    }
+  });
+}
+</script>
+</body>
+</html>
+
+/* ---------- search & import (production) ---------- */
+const API_BASE = 'https://english-lesson-api.katoyukiho0131.workers.dev';
+function extractVideoId(s) {
+  s = (s || '').trim();
+  const m = s.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  if (m) return m[1];
+  if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+  return null;
+}
+function setStatus(msg) { $('search-status').textContent = msg || ''; }
+const GEN_LIMIT = 30;
+function genKey() { return 'evp_gen_' + new Date().toISOString().slice(0, 7); }
+function genCount() { return store.get(genKey(), 0); }
+async function importLesson(videoId) {
+  const existing = LESSONS.find(l => l.videoId === videoId);
+  if (existing) { setStatus(''); openDetail(existing); return; }
+  if (genCount() >= GEN_LIMIT) { setStatus('今月のレッスン作成は' + GEN_LIMIT + '本までです。来月またお試しください。'); return; }
+  setStatus('字幕を取得してレッスンを生成しています。30秒ほどかかります…');
+  try {
+    const r = await fetch(API_BASE + '/lesson?videoId=' + encodeURIComponent(videoId));
+    const data = await r.json();
+    if (!r.ok || !data.lesson) { setStatus(data.error || 'レッスンを作れませんでした。'); return; }
+    LESSONS.push(data.lesson);
+    persistImported(data.lesson);
+    if (!data.cached) store.set(genKey(), genCount() + 1);
+    renderChips(); renderList();
+    setStatus('');
+    openDetail(data.lesson);
+  } catch (e) {
+    setStatus('通信に失敗しました。少し待ってからもう一度お試しください。');
+  }
+}
+async function doSearch() {
+  const q = $('search-input').value;
+  const vid = extractVideoId(q);
+  if (vid) { importLesson(vid); return; }
+  if (!q.trim()) return;
+  setStatus('検索しています…');
+  $('search-results').innerHTML = '';
+  try {
+    const r = await fetch(API_BASE + '/search?q=' + encodeURIComponent(q));
+    const data = await r.json();
+    if (!r.ok || !data.results) { setStatus(data.error || '検索に失敗しました。'); return; }
+    setStatus(data.results.length ? '' : '見つかりませんでした。');
+    $('search-results').innerHTML = data.results.map(v =>
+      `<div class="result-card"><img src="https://i.ytimg.com/vi/${v.videoId}/hqdefault.jpg" alt="">` +
+      `<div><div class="t">${esc(v.title)}</div><div class="m">${esc(v.channel)}${v.duration ? ' ・ ' + esc(v.duration) : ''}</div></div>` +
+      `<button data-v="${v.videoId}">レッスンを作る</button></div>`).join('');
+    document.querySelectorAll('#search-results button[data-v]').forEach(b => b.onclick = () => importLesson(b.dataset.v));
+  } catch (e) {
+    setStatus('通信に失敗しました。少し待ってからもう一度お試しください。');
+  }
+}
+$('btn-search').onclick = doSearch;
+$('search-input').addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+
+</script>
+</body>
+</html>
