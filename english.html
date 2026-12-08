@@ -430,7 +430,9 @@ function pausePlayer() { if (player && player.pauseVideo) { try { player.pauseVi
 function wordCount(l) { return l.lines.reduce((a, ln) => a + ln.en.split(/\s+/).length, 0); }
 function segLen(l) { return fmt(l.endAt - l.startAt); }
 function renderChips() {
-  const chans = ['すべて', ...new Set(LESSONS.map(l => l.channel))];
+  const chans = ['すべて'];
+  if (LESSONS.some(l => l.channel === '検索から')) chans.push('検索から');
+  if (!chans.includes(channelFilter)) channelFilter = 'すべて';
   $('channel-chips').innerHTML = chans.map(c =>
     `<button class="chip ${c === channelFilter ? 'active' : ''}" data-c="${c}">${c === 'すべて' ? 'すべて' : c === '検索から' ? '取り込んだ動画' : c + 'から探す'}</button>`).join('');
   document.querySelectorAll('#channel-chips .chip').forEach(b => b.onclick = () => { channelFilter = b.dataset.c; renderChips(); renderList(); });
