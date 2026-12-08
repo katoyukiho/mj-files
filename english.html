@@ -149,8 +149,10 @@
   .lang-row { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; flex-wrap: wrap; }
   .lang-row .chips { margin-bottom: 0; }
   .lang-label { font-size: 13px; font-weight: 700; color: #3c4048; }
-  .chip { padding: 6px 13px; border: 1px solid #d5d5e4; background: #fff; border-radius: 999px; font-size: 13px; cursor: pointer; }
-  .chip.active { background: #22252a; color: #fff; border-color: #22252a; }
+  .chip { padding: 6px 13px; border: 1px solid #d5d5e4; background: #fff; color: #3c3c48; border-radius: 999px; font-size: 13px; cursor: pointer; }
+  .chip.active { background: #6257e8; color: #fff; border-color: #6257e8; font-weight: 700; }
+  .chip .nat { font-size: 11px; opacity: .72; margin-left: 4px; }
+  .lang-note { font-size: 12px; color: #7c7c8e; margin: -2px 0 10px; }
   .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
   .stat { background: #fff; border: 1px solid #e4e4ef; border-radius: 12px; padding: 14px; text-align: center; }
   .stat .n { font-size: 24px; font-weight: 800; }
@@ -262,6 +264,7 @@
       <p class="app-note">ブラウザの種類やバージョンで、表示される言葉が少し違う場合があります。追加したアイコン側では、通常のブラウザで保存した単語や取り込んだレッスンが引き継がれない場合があります。使い始めに、どちらから開くかを決めておくのがおすすめです。</p>
     </details>
     <div class="lang-row"><span class="lang-label">学ぶ言語</span><span class="chips" id="lang-chips"></span></div>
+    <div class="lang-note">選んだ言語の字幕でレッスンを作ります。おすすめ動画も切り替わります。</div>
     <div class="search-box">
       <input id="search-input" type="text" placeholder="YouTubeで検索、または動画URLを貼り付け">
       <button id="btn-search">検索</button>
@@ -5991,13 +5994,13 @@ const store = {
 const RATES = [1, 0.75, 0.5, 1.25, 1.5];
 let rateIdx = 0;
 let channelFilter = 'すべて';
-const LEARN_LANGS = [['en', '英語'], ['es', 'スペイン語'], ['zh', '中国語'], ['ko', '韓国語'], ['ja', '日本語']];
+const LEARN_LANGS = [['en', '英語', 'English'], ['es', 'スペイン語', 'Español'], ['zh', '中国語', '中文'], ['ko', '韓国語', '한국어'], ['ja', '日本語', '']];
 let learnLang = store.get('evp_learn_lang', 'en');
 if (!LEARN_LANGS.some(x => x[0] === learnLang)) learnLang = 'en';
 const langNameOf = code => (LEARN_LANGS.find(x => x[0] === code) || [])[1] || '';
 function renderLangChips() {
-  $('lang-chips').innerHTML = LEARN_LANGS.map(([c, n]) =>
-    `<button class="chip ${c === learnLang ? 'active' : ''}" data-l="${c}">${n}</button>`).join('');
+  $('lang-chips').innerHTML = LEARN_LANGS.map(([c, n, nat]) =>
+    `<button class="chip ${c === learnLang ? 'active' : ''}" data-l="${c}">${c === learnLang ? '✓ ' : ''}${n}${nat ? `<span class="nat">${nat}</span>` : ''}</button>`).join('');
   document.querySelectorAll('#lang-chips .chip').forEach(b => b.onclick = () => {
     learnLang = b.dataset.l;
     store.set('evp_learn_lang', learnLang);
