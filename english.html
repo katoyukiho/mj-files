@@ -27,7 +27,7 @@
   .empty { font-size: 14px; color: #7c7c8e; padding: 16px 4px; }
 
   /* lesson cards */
-  .lesson-card { background: #fff; border: 1px solid #e0e0ec; border-radius: 14px; overflow: hidden; margin-bottom: 14px; cursor: pointer; }
+  .lesson-card { position: relative; background: #fff; border: 1px solid #e0e0ec; border-radius: 14px; overflow: hidden; margin-bottom: 14px; cursor: pointer; }
   .lesson-card img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; background: #111; }
   .lesson-card .body { padding: 12px 14px 14px; }
   .lesson-card .t { font-size: 15.5px; font-weight: 700; }
@@ -93,7 +93,15 @@
   .line .bm.saved { color: #ffb020; }
   .line .bm.pop { animation: bm-pop .3s ease; }
   @keyframes bm-pop { 40% { transform: scale(1.45); } }
-  .toast { position: fixed; left: 50%; bottom: 128px; transform: translateX(-50%); background: #22252a; color: #fff; font-size: 14px; font-weight: 700; padding: 11px 18px; border-radius: 999px; box-shadow: 0 8px 24px rgba(0,0,0,.35); z-index: 60; white-space: nowrap; }
+  .toast { position: fixed; left: 50%; bottom: 128px; transform: translateX(-50%); background: #22252a; color: #fff; font-size: 14px; font-weight: 700; padding: 11px 18px; border-radius: 999px; box-shadow: 0 8px 24px rgba(0,0,0,.35); z-index: 60; white-space: nowrap; max-width: 92vw; }
+  .toast button { margin-left: 10px; background: none; border: none; color: #8f88ff; font-weight: 800; font-size: 14px; cursor: pointer; padding: 2px 4px; }
+  .card-menu { position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; border-radius: 50%; border: none; background: rgba(20,20,28,.55); color: #fff; font-size: 17px; font-weight: 800; cursor: pointer; line-height: 1; z-index: 2; }
+  .sheet-wrap { position: fixed; inset: 0; background: rgba(15,15,22,.45); z-index: 70; display: flex; align-items: flex-end; justify-content: center; }
+  .sheet { background: #fff; width: 100%; max-width: 560px; border-radius: 18px 18px 0 0; padding: 18px 16px 26px; }
+  .sheet-title { font-weight: 700; font-size: 15px; margin-bottom: 12px; word-break: break-all; }
+  .sheet-btn { display: block; width: 100%; padding: 14px; border: 1px solid #e4e4ef; background: #fff; border-radius: 12px; font-size: 15px; cursor: pointer; margin-bottom: 9px; font-family: inherit; }
+  .sheet-btn.danger { color: #d6336c; font-weight: 700; }
+  .sheet-cancel { margin-bottom: 0; }
   .line .shadow-badge { display: none; font-size: 11.5px; color: #6257e8; font-weight: 700; margin-top: 4px; }
   .line.shadowing .shadow-badge { display: block; }
   .control-bar { position: sticky; bottom: 0; background: #17171f; border-top: 1px solid #2a2a36; padding: 10px 16px 16px; }
@@ -305,6 +313,13 @@
 
   <p class="note" id="rights-note">権利について：動画はYouTubeの公式埋め込みで再生しており、動画の権利は各権利者に帰属します。当サービスが提供するのは字幕データと学習機能のみです。権利者から申立てがあった場合は、該当レッスンを速やかに取り下げます。</p>
   <div id="toast" class="toast hidden" role="status"></div>
+  <div id="sheet-wrap" class="sheet-wrap hidden">
+    <div class="sheet">
+      <div class="sheet-title" id="sheet-title"></div>
+      <div id="sheet-actions"></div>
+      <button class="sheet-btn sheet-cancel" id="sheet-cancel">キャンセル</button>
+    </div>
+  </div>
 </main>
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
@@ -381,10 +396,69 @@ function toggleWord(lid, i, k) {
 }
 const _imp = store.get('evp_imported', []);
 _imp.forEach(l => { if (l && l.videoId && !LESSONS.some(x => x.videoId === l.videoId)) LESSONS.push(l); });
+const importedIds = new Set(_imp.map(l => l && l.videoId).filter(Boolean));
 function persistImported(lesson) {
   const arr = store.get('evp_imported', []).filter(x => x.videoId !== lesson.videoId);
   arr.unshift(lesson);
   store.set('evp_imported', arr.slice(0, 20));
+  importedIds.add(lesson.videoId);
+}
+
+/* ---------- bottom sheet & lesson deletion ---------- */
+function openSheet(title, actions) {
+  $('sheet-title').textContent = title;
+  const box = $('sheet-actions');
+  box.innerHTML = '';
+  actions.forEach(a => {
+    const b = document.createElement('button');
+    b.className = 'sheet-btn' + (a.danger ? ' danger' : '');
+    b.textContent = a.label;
+    b.onclick = () => { closeSheet(); a.fn(); };
+    box.appendChild(b);
+  });
+  $('sheet-wrap').classList.remove('hidden');
+}
+function closeSheet() { $('sheet-wrap').classList.add('hidden'); }
+$('sheet-cancel').onclick = closeSheet;
+$('sheet-wrap').addEventListener('click', e => { if (e.target === $('sheet-wrap')) closeSheet(); });
+
+function showUndoToast(msg, undoFn) {
+  const t = $('toast');
+  if (!t) return;
+  t.innerHTML = '';
+  const s = document.createElement('span');
+  s.textContent = msg;
+  const b = document.createElement('button');
+  b.textContent = '元に戻す';
+  b.onclick = () => { if (toastTimer) clearTimeout(toastTimer); t.classList.add('hidden'); undoFn(); };
+  t.appendChild(s); t.appendChild(b);
+  t.classList.remove('hidden');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.add('hidden'), 8000);
+}
+function deleteLesson(lesson) {
+  const li = LESSONS.indexOf(lesson);
+  if (li < 0) return;
+  const unitsAll = store.get('evp_units', {});
+  const backup = { lesson, li, prog: prog[lesson.id], units: unitsAll[lesson.id] };
+  LESSONS.splice(li, 1);
+  importedIds.delete(lesson.videoId);
+  store.set('evp_imported', store.get('evp_imported', []).filter(x => x.videoId !== lesson.videoId));
+  if (prog[lesson.id] != null) { delete prog[lesson.id]; store.set('evp_prog', prog); }
+  if (unitsAll[lesson.id]) { delete unitsAll[lesson.id]; store.set('evp_units', unitsAll); }
+  renderChips(); renderList();
+  showUndoToast('「' + lesson.title + '」を一覧から削除しました', () => {
+    LESSONS.splice(Math.min(backup.li, LESSONS.length), 0, backup.lesson);
+    persistImported(backup.lesson);
+    if (backup.prog != null) { prog[backup.lesson.id] = backup.prog; store.set('evp_prog', prog); }
+    if (backup.units) { const u = store.get('evp_units', {}); u[backup.lesson.id] = backup.units; store.set('evp_units', u); }
+    renderChips(); renderList();
+  });
+}
+function openLessonMenu(lesson) {
+  openSheet(lesson.title, [
+    { label: '一覧から削除', danger: true, fn: () => deleteLesson(lesson) }
+  ]);
 }
 const fmt = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 function dayStr(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -456,12 +530,17 @@ function renderList() {
   $('lesson-list').innerHTML = list.map(({ l, i }) => {
     const p = Math.round(((prog[l.id] ?? -1) + 1) / l.lines.length * 100);
     return `<div class="lesson-card" data-i="${i}"><img src="https://i.ytimg.com/vi/${l.videoId}/hqdefault.jpg" alt="">` +
+      (importedIds.has(l.videoId) ? `<button class="card-menu" data-m="${i}" aria-label="レッスンのメニュー">…</button>` : '') +
       `<div class="body"><div class="t">${l.title}</div>` +
       `<div class="m">⏱ ${segLen(l)} ・ フレーズ ${l.lines.length} ・ 単語 ${wordCount(l)} ・ ${l.speaker}／${l.level}</div>` +
       (p > 0 ? `<div class="prog"><div style="width:${p}%"></div></div>` : '') +
       `</div></div>`;
   }).join('');
   document.querySelectorAll('.lesson-card').forEach(c => c.onclick = () => openDetail(LESSONS[+c.dataset.i]));
+  document.querySelectorAll('.card-menu').forEach(b => b.onclick = e => {
+    e.stopPropagation();
+    openLessonMenu(LESSONS[+b.dataset.m]);
+  });
 }
 renderChips();
 renderList();
