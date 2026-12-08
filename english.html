@@ -132,6 +132,32 @@
   .choice.correct { background: #dcf5ec; border-color: #0ca678; color: #0a7a55; font-weight: 700; }
   .choice.wrong { background: #fdeaea; border-color: #e06666; }
   .quiz-next { display: block; width: 100%; padding: 13px; border: none; border-radius: 12px; background: #22252a; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 4px; }
+
+  /* goal card (home) */
+  .goal-card { background: #fff; border: 1px solid #e4e4ef; border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+  .goal-card .g-title { font-weight: 700; font-size: 15px; margin-bottom: 8px; }
+  .goal-card .g-sub { font-size: 12.5px; color: #7c7c8e; margin-top: 7px; }
+
+  /* units (detail lesson tab) */
+  .unit-row { background: #fff; border: 1px solid #e4e4ef; border-radius: 14px; margin-bottom: 10px; overflow: hidden; }
+  .unit-head { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; background: none; border: none; cursor: pointer; text-align: left; font-family: inherit; }
+  .unit-dot { width: 44px; height: 44px; border-radius: 50%; background: #e2e2ee; color: #fff; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center; flex: none; box-shadow: 0 3px 0 #c6c6da; }
+  .unit-dot.part { background: #6257e8; box-shadow: 0 3px 0 #4a3fd6; }
+  .unit-dot.all { background: #2ec4b6; box-shadow: 0 3px 0 #25a596; }
+  .unit-name { font-weight: 700; font-size: 15px; color: #22252a; }
+  .unit-time { font-size: 12px; color: #7c7c8e; }
+  .unit-arrow { margin-left: auto; color: #9a9ab0; font-size: 13px; flex: none; }
+  .unit-steps { border-top: 1px solid #eeeef6; padding: 10px 14px 14px; }
+  .step-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 1px solid #e4e4ef; border-radius: 12px; margin-bottom: 8px; background: #fff; cursor: pointer; text-align: left; font-size: 14.5px; font-family: inherit; color: #22252a; }
+  .step-row .st-ic { width: 30px; height: 30px; border-radius: 50%; background: #e2e2ee; display: flex; align-items: center; justify-content: center; font-size: 14px; flex: none; }
+  .step-row.done .st-ic { background: #2ec4b6; color: #fff; }
+  .step-row .st-done { margin-left: auto; color: #0ca678; font-weight: 700; font-size: 13px; }
+  .step-note { font-size: 13px; color: #7c7c8e; padding: 6px 4px 10px; }
+
+  /* goal setting (record) */
+  .goal-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .goal-btns button { padding: 9px 15px; border-radius: 999px; border: 1px solid #d5d5e4; background: #fff; font-size: 14px; cursor: pointer; font-family: inherit; }
+  .goal-btns button.on { background: #6257e8; border-color: #6257e8; color: #fff; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -148,6 +174,7 @@
   </div>
 
   <section id="view-list">
+    <div class="goal-card" id="goal-card"></div>
     <div class="search-box">
       <input id="search-input" type="text" placeholder="YouTubeで検索、または動画URLを貼り付け">
       <button id="btn-search">検索</button>
@@ -167,12 +194,7 @@
       <button class="dtab" id="dtab-words">単語</button>
     </div>
     <div id="d-lesson-pane">
-      <div class="unit-label">― ユニット 1 ―</div>
-      <div class="nodes">
-        <button class="node on" id="node-words">📄</button><div class="node-cap">単語を選ぶ</div>
-        <button class="node" id="node-video">🎬</button><div class="node-cap">動画を見る</div>
-        <button class="node star" id="node-quiz">★</button><div class="node-cap">クイズ</div>
-      </div>
+      <div id="d-units"></div>
     </div>
     <div id="d-words-pane" class="hidden"><div id="d-words"></div></div>
   </section>
@@ -325,6 +347,7 @@ function renderChips() {
   document.querySelectorAll('#channel-chips .chip').forEach(b => b.onclick = () => { channelFilter = b.dataset.c; renderChips(); renderList(); });
 }
 function renderList() {
+  renderGoal();
   const list = LESSONS.map((l, i) => ({ l, i })).filter(x => channelFilter === 'すべて' || x.l.channel === channelFilter);
   $('lesson-list').innerHTML = list.map(({ l, i }) => {
     const p = Math.round(((prog[l.id] ?? -1) + 1) / l.lines.length * 100);
@@ -342,6 +365,7 @@ renderList();
 /* ---------- detail ---------- */
 function openDetail(lesson) {
   detailLesson = lesson;
+  openUnitIdx = -1;
   pausePlayer();
   $('view-list').classList.add('hidden'); $('view-saved').classList.add('hidden'); $('view-quiz').classList.add('hidden'); $('view-record').classList.add('hidden');
   $('view-player').classList.add('hidden'); $('view-pick').classList.add('hidden');
@@ -350,6 +374,7 @@ function openDetail(lesson) {
   $('d-title').textContent = lesson.title;
   $('d-meta').textContent = `⏱ ${segLen(lesson)}　🗂 フレーズ ${lesson.lines.length}　💬 単語 ${wordCount(lesson)}`;
   showDetailTab('lesson');
+  renderUnits();
   renderDetailWords();
   window.scrollTo(0, 0);
 }
@@ -363,9 +388,70 @@ $('dtab-lesson').onclick = () => showDetailTab('lesson');
 $('dtab-words').onclick = () => showDetailTab('words');
 $('btn-back-list').onclick = () => { showTab('lessons'); renderList(); };
 $('btn-watch').onclick = () => openLesson(detailLesson);
-$('node-video').onclick = () => openLesson(detailLesson);
-$('node-words').onclick = () => startPick(detailLesson);
-$('node-quiz').onclick = () => { showTab('quiz'); renderQuiz(detailLesson); };
+
+/* ---------- units ---------- */
+const UNIT_SIZE = 15;
+let openUnitIdx = -1;
+function unitRanges(lesson) {
+  const out = [];
+  for (let s = 0; s < lesson.lines.length; s += UNIT_SIZE) out.push({ from: s, to: Math.min(s + UNIT_SIZE, lesson.lines.length) });
+  return out;
+}
+function unitKeys(lesson, u) {
+  const r = unitRanges(lesson)[u];
+  if (!r) return [];
+  return lessonKeys(lesson).filter(k => k.lineIdx >= r.from && k.lineIdx < r.to);
+}
+function unitStepDone(lid, u, step) {
+  const p = store.get('evp_units', {});
+  return !!(p[lid] && p[lid][u] && p[lid][u][step]);
+}
+function setUnitStep(lid, u, step) {
+  const p = store.get('evp_units', {});
+  if (!p[lid]) p[lid] = {};
+  if (!p[lid][u]) p[lid][u] = {};
+  if (p[lid][u][step]) return;
+  p[lid][u][step] = 1;
+  store.set('evp_units', p);
+}
+function stepRowHtml(u, step, icon, label, done) {
+  return `<button class="step-row ${done ? 'done' : ''}" data-u="${u}" data-step="${step}"><span class="st-ic">${done ? '✓' : icon}</span><span>${label}</span>${done ? '<span class="st-done">完了</span>' : ''}</button>`;
+}
+function renderUnits() {
+  const lesson = detailLesson;
+  if (!lesson) return;
+  const ranges = unitRanges(lesson);
+  $('d-units').innerHTML = ranges.map((r, u) => {
+    const ks = unitKeys(lesson, u);
+    const doneCount = ['pick', 'watch', 'quiz'].filter(s => unitStepDone(lesson.id, u, s)).length;
+    const dotCls = doneCount === 3 ? 'all' : doneCount > 0 ? 'part' : '';
+    let html = `<div class="unit-row"><button class="unit-head" data-u="${u}">` +
+      `<span class="unit-dot ${dotCls}">${doneCount === 3 ? '✓' : u + 1}</span>` +
+      `<span><span class="unit-name">ユニット ${u + 1}</span><br><span class="unit-time">${fmt(lesson.lines[r.from].start)} 〜 ${fmt(lesson.lines[r.to - 1].end)}</span></span>` +
+      `<span class="unit-arrow">${openUnitIdx === u ? '▲' : '▼'}</span></button>`;
+    if (openUnitIdx === u) {
+      html += '<div class="unit-steps">';
+      html += ks.length ? stepRowHtml(u, 'pick', '📄', '単語を選ぶ', unitStepDone(lesson.id, u, 'pick'))
+        : '<div class="step-note">このユニットには単語がありません</div>';
+      html += stepRowHtml(u, 'watch', '🎬', '動画を見る', unitStepDone(lesson.id, u, 'watch'));
+      html += ks.length ? stepRowHtml(u, 'quiz', '★', 'クイズ', unitStepDone(lesson.id, u, 'quiz'))
+        : '<div class="step-note">このユニットには単語がありません</div>';
+      html += '</div>';
+    }
+    return html + '</div>';
+  }).join('');
+  document.querySelectorAll('#d-units .unit-head').forEach(b => b.onclick = () => {
+    const u = +b.dataset.u;
+    openUnitIdx = openUnitIdx === u ? -1 : u;
+    renderUnits();
+  });
+  document.querySelectorAll('#d-units .step-row').forEach(b => b.onclick = () => {
+    const u = +b.dataset.u, step = b.dataset.step;
+    if (step === 'pick') startPick(detailLesson, u);
+    else if (step === 'watch') openLesson(detailLesson, u);
+    else if (step === 'quiz') { showTab('quiz'); renderQuiz(detailLesson, u); }
+  });
+}
 
 function lessonKeys(lesson) {
   const out = [];
@@ -386,10 +472,10 @@ function renderDetailWords() {
 
 /* ---------- word pick flow ---------- */
 let pick = null;
-function startPick(lesson) {
-  const ks = lessonKeys(lesson);
+function startPick(lesson, unitIdx = null) {
+  const ks = unitIdx != null ? unitKeys(lesson, unitIdx) : lessonKeys(lesson);
   if (!ks.length) return;
-  pick = { lesson, ks, i: 0 };
+  pick = { lesson, ks, i: 0, unitIdx };
   $('view-detail').classList.add('hidden');
   $('view-pick').classList.remove('hidden');
   renderPick();
@@ -399,6 +485,7 @@ function renderPick() {
   const { ks, i, lesson } = pick;
   $('pick-bar').style.width = Math.round(i / ks.length * 100) + '%';
   if (i >= ks.length) {
+    if (pick.unitIdx != null) setUnitStep(lesson.id, pick.unitIdx, 'pick');
     $('pick-box').innerHTML = `<div class="pick-card"><div class="w">完了</div><div class="ex">選んだ単語は「保存リスト」とクイズに出ます。</div></div>` +
       `<div class="pick-btns"><button id="pick-done">レッスンへもどる</button></div>`;
     $('pick-done').onclick = () => { $('view-pick').classList.add('hidden'); openDetail(lesson); };
@@ -414,8 +501,21 @@ function renderPick() {
 $('btn-pick-back').onclick = () => { $('view-pick').classList.add('hidden'); if (detailLesson) openDetail(detailLesson); else showTab('lessons'); };
 
 /* ---------- player ---------- */
-function openLesson(lesson) {
+let unitWatch = null; // unit index while watching in unit mode, else null
+let studyLast = 0, studyPend = 0; // study-time accumulation (seconds, float)
+function flushStudyTime() {
+  const s = Math.floor(studyPend);
+  if (s <= 0) return;
+  const t = store.get('evp_time', {});
+  const k = dayStr(new Date());
+  t[k] = (t[k] || 0) + s;
+  store.set('evp_time', t);
+  studyPend -= s;
+}
+function openLesson(lesson, unitIdx = null) {
   current = lesson; curIdx = -1; curWord = -1;
+  unitWatch = unitIdx;
+  studyLast = 0; studyPend = 0;
   markStudyDay();
   repeatLine = false; shadowing = false; shadowWait = false;
   $('btn-repeat-line').classList.remove('on'); $('btn-shadow').classList.remove('on');
@@ -430,7 +530,8 @@ function openLesson(lesson) {
   $('btn-jamode').classList.toggle('hidden', lesson.mainLang === 'ja');
   hideWordPop();
   renderLines();
-  const start = () => player.loadVideoById({ videoId: lesson.videoId, startSeconds: lesson.startAt });
+  const startSec = unitIdx != null ? lesson.lines[unitIdx * UNIT_SIZE].start : lesson.startAt;
+  const start = () => player.loadVideoById({ videoId: lesson.videoId, startSeconds: startSec });
   if (playerReady && player) start();
   else { const w = setInterval(() => { if (playerReady && player) { clearInterval(w); start(); } }, 300); }
   if (timer) clearInterval(timer);
@@ -438,6 +539,8 @@ function openLesson(lesson) {
   window.scrollTo(0, 0);
 }
 $('btn-close-player').onclick = () => {
+  flushStudyTime(); studyLast = 0; studyPend = 0;
+  unitWatch = null;
   pausePlayer(); if (timer) clearInterval(timer);
   if (shadowTimer) clearTimeout(shadowTimer);
   stopRec(); stopMic();
@@ -570,6 +673,13 @@ function matchScore(orig, recog) {
   const hit = ow.filter(w => rw.has(w)).length;
   return Math.round(hit / ow.length * 100);
 }
+function missWords(orig, recog) {
+  const words = s => (s || '').toLowerCase().replace(/[^a-z0-9'\s-]/g, ' ').split(/\s+/).filter(Boolean);
+  const rw = new Set(words(recog));
+  const seen = new Set(); const out = [];
+  words(orig).forEach(w => { if (!rw.has(w) && !seen.has(w)) { seen.add(w); out.push(w); } });
+  return out.slice(0, 3);
+}
 function attachVoice(lineIdx, url) {
   const el = $('line-' + lineIdx);
   if (!el || !current) return;
@@ -577,9 +687,18 @@ function attachVoice(lineIdx, url) {
   if (!slot) return;
   const ln = current.lines[lineIdx];
   const score = recogText && ln ? matchScore(current.mainLang === 'ja' ? (ln.ja || '') : (ln.en || ''), recogText) : null;
+  let scoreHtml = '';
+  if (score !== null) {
+    scoreHtml = `<div class="recog">スコア：${score}点</div>` +
+      `<div class="recog">正確さ：${score}%</div>`;
+    if (current.mainLang !== 'ja') {
+      const miss = missWords(ln.en || '', recogText);
+      if (miss.length) scoreHtml += `<div class="recog">直したい単語：${esc(miss.join(', '))}</div>`;
+    }
+  }
   slot.innerHTML = `<div class="voice-row"><button type="button">▶ 自分の声</button></div>` +
     (recogText ? `<div class="recog">認識結果：${esc(recogText)}</div>` : '') +
-    (score !== null ? `<div class="recog">一致度：${score}%</div>` : '');
+    scoreHtml;
   const audio = new Audio(url);
   slot.querySelector('button').onclick = e => { e.stopPropagation(); audio.play(); };
 }
@@ -588,6 +707,13 @@ function tick() {
   if (!player || !player.getCurrentTime || !current) return;
   let t;
   try { t = player.getCurrentTime(); } catch (e) { return; }
+  // study time: accumulate real elapsed seconds while playing, flush every 5s
+  const nowMs = performance.now();
+  let playing = false;
+  try { playing = player.getPlayerState() === 1; } catch (e) {}
+  if (playing && studyLast) studyPend += (nowMs - studyLast) / 1000;
+  studyLast = nowMs;
+  if (studyPend >= 5) flushStudyTime();
   const dur = (player.getDuration && player.getDuration()) || current.endAt;
   $('t-cur').textContent = fmt(t);
   $('t-dur').textContent = fmt(dur);
@@ -598,6 +724,15 @@ function tick() {
   seek.style.background = `linear-gradient(90deg, #6257e8 ${pct}%, #33333f ${pct}%)`;
   if (shadowWait) return;
   if (t >= current.endAt) { player.pauseVideo(); return; }
+  if (unitWatch != null) {
+    const r = unitRanges(current)[unitWatch];
+    if (r && t >= current.lines[r.to - 1].end) {
+      player.pauseVideo();
+      setUnitStep(current.id, unitWatch, 'watch');
+      unitWatch = null;
+      return;
+    }
+  }
   const ln = current.lines[curIdx];
   if (shadowing && ln && t >= ln.end - 0.03 && player.getPlayerState() === 1) {
     player.pauseVideo();
@@ -703,18 +838,37 @@ function renderSaved() {
 }
 
 /* ---------- record ---------- */
-function renderRecord() {
-  const studied = LESSONS.reduce((a, l) => a + ((prog[l.id] ?? -1) + 1), 0);
-  const total = LESSONS.reduce((a, l) => a + l.lines.length, 0);
+function streakDays() {
   const daySet = new Set(store.get('evp_days', []));
   let streak = 0;
   const cur = new Date(); cur.setHours(0, 0, 0, 0);
   if (!daySet.has(dayStr(cur))) cur.setDate(cur.getDate() - 1);
   while (daySet.has(dayStr(cur))) { streak++; cur.setDate(cur.getDate() - 1); }
+  return streak;
+}
+function goalMin() { return store.get('evp_goal_min', 10); }
+function todaySec() { const t = store.get('evp_time', {}); return t[dayStr(new Date())] || 0; }
+function renderGoal() {
+  const el = $('goal-card');
+  if (!el) return;
+  const g = goalMin(), sec = todaySec();
+  const doneMin = Math.floor(sec / 60);
+  const rem = Math.max(0, g - doneMin);
+  const pct = Math.min(100, Math.round(sec / (g * 60) * 100));
+  el.innerHTML = `<div class="g-title">今日の目標：${g}分${rem > 0 ? `（達成まで あと${rem}分）` : '（達成しました！）'}</div>` +
+    `<div class="prog" style="height:8px"><div style="width:${pct}%"></div></div>` +
+    `<div class="g-sub">今日の学習：${doneMin}分 ・ 連続学習：${streakDays()}日</div>`;
+}
+function renderRecord() {
+  const studied = LESSONS.reduce((a, l) => a + ((prog[l.id] ?? -1) + 1), 0);
+  const total = LESSONS.reduce((a, l) => a + l.lines.length, 0);
+  const daySet = new Set(store.get('evp_days', []));
+  const streak = streakDays();
   const mon = new Date(); mon.setHours(0, 0, 0, 0);
   mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
   let weekDays = 0;
   for (let i = 0; i < 7; i++) { const d = new Date(mon); d.setDate(mon.getDate() + i); if (daySet.has(dayStr(d))) weekDays++; }
+  const gm = goalMin();
   $('record-box').innerHTML =
     `<div class="stat-grid">` +
     `<div class="stat"><div class="n">${streak}日</div><div class="l">連続学習</div></div>` +
@@ -723,19 +877,32 @@ function renderRecord() {
     `<div class="stat"><div class="n">${myWords.length}</div><div class="l">保存した単語</div></div>` +
     `<div class="stat"><div class="n">${saved.length}</div><div class="l">保存したフレーズ</div></div>` +
     `<div class="stat"><div class="n">${quizStat.c}/${quizStat.a}</div><div class="l">クイズ正解／回答</div></div></div>` +
+    `<div class="unit-label" style="text-align:left">1日の目標（今日の学習時間：${Math.floor(todaySec() / 60)}分）</div>` +
+    `<div class="goal-btns">${[5, 10, 15, 20, 30].map(m => `<button data-g="${m}" class="${m === gm ? 'on' : ''}">${m}分</button>`).join('')}</div>` +
     LESSONS.map(l => {
       const p = Math.round(((prog[l.id] ?? -1) + 1) / l.lines.length * 100);
       return `<div class="saved-line"><div class="en" style="font-size:14px">${esc(l.title)}</div><div class="prog"><div style="width:${p}%"></div></div><div class="ja">${p}%</div></div>`;
     }).join('');
+  document.querySelectorAll('#record-box .goal-btns button').forEach(b => b.onclick = () => {
+    store.set('evp_goal_min', +b.dataset.g);
+    renderRecord();
+    renderGoal();
+  });
 }
 
 /* ---------- quiz ---------- */
 let quizState = null;
-function renderQuiz(lesson) {
+let quizCtx = { lesson: null, unitIdx: null };
+function renderQuiz(lesson, unitIdx = null) {
   let pool = [];
-  LESSONS.forEach(l => lessonKeys(l).forEach(k => { if (hasWord(l.id, k.lineIdx, k.keyIdx)) pool.push(k); }));
-  if (!pool.length) LESSONS.forEach(l => lessonKeys(l).forEach(k => pool.push(k)));
-  if (lesson) { const own = lessonKeys(lesson); if (own.length) pool = own; }
+  if (lesson && unitIdx != null) {
+    pool = unitKeys(lesson, unitIdx);
+  } else {
+    LESSONS.forEach(l => lessonKeys(l).forEach(k => { if (hasWord(l.id, k.lineIdx, k.keyIdx)) pool.push(k); }));
+    if (!pool.length) LESSONS.forEach(l => lessonKeys(l).forEach(k => pool.push(k)));
+    if (lesson) { const own = lessonKeys(lesson); if (own.length) pool = own; }
+  }
+  quizCtx = { lesson, unitIdx };
   if (!pool.length) { $('quiz-box').innerHTML = '<div class="empty">クイズに使う単語がありません。</div>'; return; }
   if (!quizState || quizState.pool !== pool) quizState = { pool, i: 0 };
   const q = pool[Math.floor(Math.random() * pool.length)];
@@ -748,17 +915,20 @@ function renderQuiz(lesson) {
     `<div class="ex">${esc(q.ex)}</div>` +
     choices.map(c => `<button class="choice" data-gl="${encodeURIComponent(c.gl)}">${esc(c.gl)}</button>`).join('') +
     `<button class="quiz-next" id="quiz-next">次の問題</button></div>` +
-    `<p class="empty">保存した単語がある場合は、その単語から出題されます。</p>`;
+    (unitIdx != null ? `<p class="empty">このユニットの単語から出題されます。</p>` : `<p class="empty">保存した単語がある場合は、その単語から出題されます。</p>`);
   let answered = false;
   document.querySelectorAll('#quiz-box .choice[data-gl]').forEach(b => b.onclick = () => {
     const ok = decodeURIComponent(b.dataset.gl) === q.gl;
     b.classList.add(ok ? 'correct' : 'wrong');
-    if (!answered) { answered = true; quizStat.a++; if (ok) quizStat.c++; store.set('evp_quiz', quizStat); }
+    if (!answered) {
+      answered = true; quizStat.a++; if (ok) quizStat.c++; store.set('evp_quiz', quizStat);
+      if (quizCtx.unitIdx != null && quizCtx.lesson) setUnitStep(quizCtx.lesson.id, quizCtx.unitIdx, 'quiz');
+    }
     if (!ok) document.querySelectorAll('#quiz-box .choice[data-gl]').forEach(x => {
       if (decodeURIComponent(x.dataset.gl) === q.gl) x.classList.add('correct');
     });
   });
-  $('quiz-next').onclick = () => renderQuiz(lesson);
+  $('quiz-next').onclick = () => renderQuiz(lesson, unitIdx);
 }
 
 function onYouTubeIframeAPIReady() {
