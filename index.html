@@ -122,8 +122,6 @@
   .sheet-btn { display: block; width: 100%; padding: 14px; border: 1px solid #e4e4ef; background: #fff; border-radius: 12px; font-size: 15px; cursor: pointer; margin-bottom: 9px; font-family: inherit; }
   .sheet-btn.danger { color: #d6336c; font-weight: 700; }
   .sheet-cancel { margin-bottom: 0; }
-  .line .shadow-badge { display: none; font-size: 11.5px; color: #6257e8; font-weight: 700; margin-top: 4px; }
-  .line.shadowing .shadow-badge { display: block; }
   .control-bar { position: sticky; bottom: 0; background: #17171f; border-top: 1px solid #2a2a36; padding: 10px 16px 16px; }
   .seek { width: 100%; -webkit-appearance: none; appearance: none; height: 6px; border-radius: 99px; background: #33333f; outline: none; }
   .seek::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: none; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
@@ -174,9 +172,6 @@
   .word-pop .g { font-size: 14px; color: #55556a; margin-top: 2px; }
   .word-pop button { margin-top: 10px; padding: 8px 13px; border: none; border-radius: 999px; background: #6257e8; color: #17171f; font-weight: 700; font-size: 13px; cursor: pointer; }
   .word-pop button.added { background: #0ca678; color: #fff; }
-  .voice-row { margin-top: 6px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .voice-row button { padding: 5px 11px; font-size: 12px; border-radius: 999px; border: 1px solid #6257e8; background: none; color: #6257e8; cursor: pointer; }
-  .recog { font-size: 12px; color: #9aa0ab; margin-top: 4px; }
 
   /* saved */
   .saved-line { background: #fff; border: 1px solid #e4e4ef; border-radius: 12px; padding: 11px 13px; margin-bottom: 8px; }
@@ -318,7 +313,6 @@
     <div class="player-wrap"><div id="player"></div></div>
     <div class="p-toggles">
       <button id="btn-repeat-line">この文をリピート</button>
-      <button id="btn-shadow">シャドーイング</button>
       <button id="btn-submode">字幕：日英</button>
       <button id="btn-jamode">日本語：ふつう</button>
       <button id="btn-focus">フォーカス</button>
@@ -5965,8 +5959,7 @@ const LESSONS =
 ;
 let player = null, playerReady = false, current = null, detailLesson = null;
 let curIdx = -1, curWord = -1, timer = null;
-let repeatLine = false, shadowing = false, shadowWait = false, shadowTimer = null;
-let micStream = null, recOK = false, recorder = null, recog = null, recForLine = -1, recogText = '';
+let repeatLine = false;
 let subMode = 'both'; // both | en | off
 let jaMode = localStorage.getItem('evp_ja_mode') || 'std'; // std | kansai
 function toKansaiFront(t) {
@@ -6477,8 +6470,8 @@ function openLesson(lesson, unitIdx = null) {
   unitWatch = unitIdx;
   studyLast = 0; studyPend = 0;
   studyDayMarked = false;
-  repeatLine = false; shadowing = false; shadowWait = false;
-  $('btn-repeat-line').classList.remove('on'); $('btn-shadow').classList.remove('on');
+  repeatLine = false;
+  $('btn-repeat-line').classList.remove('on');
   ['view-list', 'view-detail', 'view-pick', 'view-saved', 'view-quiz', 'view-record'].forEach(v => $(v).classList.add('hidden'));
   $('top-head').classList.add('hidden'); $('top-tabs').classList.add('hidden'); $('rights-note').classList.add('hidden');
   $('view-player').classList.remove('hidden');
@@ -6507,8 +6500,6 @@ $('btn-close-player').onclick = () => {
   flushStudyTime(); studyLast = 0; studyPend = 0;
   unitWatch = null;
   pausePlayer(); if (timer) clearInterval(timer);
-  if (shadowTimer) clearTimeout(shadowTimer);
-  stopRec(); stopMic();
   $('view-player').classList.add('hidden');
   if (detailLesson) openDetail(detailLesson); else showTab('lessons');
   renderList();
@@ -6529,8 +6520,6 @@ function renderLines() {
     return `<div class="line" id="line-${i}"><div class="ts">${fmt(ln.start)}</div>` +
       `<div class="en">${subMode === 'off' ? '' : mainHtml}</div>` +
       (subMode === 'both' ? `<div class="ja">${esc(subText)}</div>` : '') +
-      `<div class="shadow-badge">🎤 声に出してマネしてみましょう</div>` +
-      `<div class="voice-slot"></div>` +
       `<button class="bm ${isSaved(current.id, i) ? 'saved' : ''}" data-i="${i}">${isSaved(current.id, i) ? '★' : '☆'}</button>` +
       `<button class="ed" data-i="${i}" title="字幕を直す">✎</button></div>`;
   }).join('');
@@ -6568,10 +6557,19 @@ function showWordPop(lineIdx, wordIdx) {
   const ki = m.key ? (ln.keys || []).indexOf(m.key) : -1;
   pop.innerHTML = `<div class="w">${esc(m.key ? m.key.ph : m.w)}</div>` +
     `<div class="g">${m.key ? esc(m.key.gl) : esc(jaOf(ln))}</div>` +
-    `<button id="wp-play">この文を再生</button>` +
+    `<button id="wp-speak">発音を聞く</button>` +
+    ` <button id="wp-play">この文を再生</button>` +
     (ki >= 0 ? ` <button id="wp-save"></button>` : '') +
     ` <button id="wp-close" style="background:#e2e2ee">閉じる</button>`;
   pop.classList.remove('hidden');
+  $('wp-speak').onclick = () => {
+    try {
+      const u = new SpeechSynthesisUtterance(m.key ? m.key.ph : m.w);
+      u.lang = ({ en: 'en-US', es: 'es-ES', zh: 'zh-CN', ko: 'ko-KR', ja: 'ja-JP' })[current.mainLang] || 'en-US';
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  };
   $('wp-play').onclick = () => { hideWordPop(); seekLine(lineIdx); };
   $('wp-close').onclick = hideWordPop;
   if (ki >= 0) {
@@ -6592,106 +6590,10 @@ function hideWordPop() { $('word-pop').classList.add('hidden'); }
 
 function seekLine(i) {
   if (!player || !current || i < 0 || i >= current.lines.length) return;
-  if (shadowTimer) { clearTimeout(shadowTimer); shadowWait = false; }
-  stopRec();
-  document.querySelectorAll('.line.shadowing').forEach(x => x.classList.remove('shadowing'));
   curIdx = i; curWord = -1;
   player.seekTo(current.lines[i].start + 0.01, true);
   player.playVideo();
   updateNow();
-}
-
-/* recording for shadowing */
-async function ensureMic() {
-  if (micStream) return recOK;
-  try {
-    micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    recOK = typeof MediaRecorder !== 'undefined';
-  } catch (e) { recOK = false; }
-  return recOK;
-}
-function stopMic() {
-  if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
-  recOK = false;
-}
-function startRec(lineIdx) {
-  if (!recOK || !micStream) return;
-  recForLine = lineIdx; recogText = '';
-  try {
-    const chunks = [];
-    recorder = new MediaRecorder(micStream);
-    recorder.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
-    recorder.onstop = () => {
-      if (!chunks.length) return;
-      const url = URL.createObjectURL(new Blob(chunks, { type: recorder.mimeType || 'audio/mp4' }));
-      attachVoice(recForLine, url);
-    };
-    recorder.start();
-  } catch (e) { recorder = null; }
-  try {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (SR) {
-      recog = new SR();
-      recog.lang = ({ en: 'en-US', es: 'es-ES', zh: 'zh-CN', ko: 'ko-KR', ja: 'ja-JP' })[current ? current.mainLang : 'en'] || 'en-US'; recog.interimResults = false;
-      recog.onresult = e => { recogText = e.results[0][0].transcript; };
-      recog.onerror = () => {};
-      recog.start();
-    }
-  } catch (e) { recog = null; }
-}
-function stopRec() {
-  try { if (recorder && recorder.state !== 'inactive') recorder.stop(); } catch (e) {}
-  recorder = null;
-  try { if (recog) recog.stop(); } catch (e) {}
-  recog = null;
-}
-function matchScore(orig, recog) {
-  if (!orig || !recog) return null;
-  if (current && current.mainLang === 'ja') {
-    const norm = s => s.replace(/[\s。、・！？!?.,，…「」『』（）()]/g, '');
-    const a = norm(orig), b = norm(recog);
-    if (!a || !b) return null;
-    if (a.length < 2 || b.length < 2) return a === b ? 100 : 0;
-    const grams = new Set();
-    for (let i = 0; i + 1 < b.length; i++) grams.add(b.slice(i, i + 2));
-    let hit = 0, total = 0;
-    for (let i = 0; i + 1 < a.length; i++) { total++; if (grams.has(a.slice(i, i + 2))) hit++; }
-    return total ? Math.round(hit / total * 100) : null;
-  }
-  const words = s => s.toLowerCase().replace(/[^a-z0-9'\s-]/g, ' ').split(/\s+/).filter(Boolean);
-  const ow = words(orig), rw = new Set(words(recog));
-  if (!ow.length || !rw.size) return null;
-  const hit = ow.filter(w => rw.has(w)).length;
-  return Math.round(hit / ow.length * 100);
-}
-function missWords(orig, recog) {
-  const words = s => (s || '').toLowerCase().replace(/[^a-z0-9'\s-]/g, ' ').split(/\s+/).filter(Boolean);
-  const rw = new Set(words(recog));
-  const seen = new Set(); const out = [];
-  words(orig).forEach(w => { if (!rw.has(w) && !seen.has(w)) { seen.add(w); out.push(w); } });
-  return out.slice(0, 3);
-}
-function attachVoice(lineIdx, url) {
-  const el = $('line-' + lineIdx);
-  if (!el || !current) return;
-  const slot = el.querySelector('.voice-slot');
-  if (!slot) return;
-  const ln = current.lines[lineIdx];
-  const score = recogText && ln ? matchScore(current.mainLang === 'ja' ? (ln.ja || '') : (ln.en || ''), recogText) : null;
-  let scoreHtml = '';
-  if (score !== null) {
-    scoreHtml = `<div class="recog">スコア：${score}点</div>` +
-      `<div class="recog">正確さ：${score}%</div>`;
-    if (current.mainLang !== 'ja') {
-      const miss = missWords(ln.en || '', recogText);
-      if (miss.length) scoreHtml += `<div class="recog">直したい単語：${esc(miss.join(', '))}</div>`;
-    }
-  }
-  slot.innerHTML = `<div class="voice-row"><button type="button">▶ 自分の声</button></div>` +
-    (recogText ? `<div class="recog">認識結果：${esc(recogText)}</div>` : '') +
-    scoreHtml;
-  const audio = new Audio(url);
-  slot.querySelector('button').onclick = e => { e.stopPropagation(); audio.play(); };
 }
 
 let timeAnchor = { raw: -1, ms: 0 };
@@ -6726,7 +6628,6 @@ function tick() {
   const seek = $('seek');
   seek.value = pct;
   seek.style.background = `linear-gradient(90deg, #6257e8 ${pct}%, #33333f ${pct}%)`;
-  if (shadowWait) return;
   if (t >= current.endAt) { player.pauseVideo(); return; }
   if (unitWatch != null) {
     const r = unitRanges(current)[unitWatch];
@@ -6738,20 +6639,6 @@ function tick() {
     }
   }
   const ln = current.lines[curIdx];
-  if (shadowing && ln && t >= ln.end - 0.03 && player.getPlayerState() === 1) {
-    player.pauseVideo();
-    shadowWait = true;
-    const el = $('line-' + curIdx); if (el) el.classList.add('shadowing');
-    startRec(curIdx);
-    const waitMs = (ln.end - ln.start) * 1000 / RATES[rateIdx];
-    shadowTimer = setTimeout(() => {
-      if (el) el.classList.remove('shadowing');
-      stopRec();
-      shadowWait = false;
-      if (curIdx + 1 < current.lines.length) seekLine(curIdx + 1);
-    }, waitMs);
-    return;
-  }
   let idx = current.lines.findIndex(l => t >= l.start && t < l.end);
   if (idx === -1) return;
   if (repeatLine && idx !== curIdx && curIdx >= 0) { player.seekTo(current.lines[curIdx].start + 0.01, true); return; }
@@ -6810,16 +6697,6 @@ $('seek').addEventListener('input', e => {
   player.seekTo(t, true);
 });
 $('btn-repeat-line').onclick = e => { repeatLine = !repeatLine; e.target.classList.toggle('on', repeatLine); };
-$('btn-shadow').onclick = async e => {
-  shadowing = !shadowing;
-  e.target.classList.toggle('on', shadowing);
-  if (shadowing) { await ensureMic(); }
-  else {
-    if (shadowTimer) { clearTimeout(shadowTimer); shadowWait = false; }
-    stopRec(); stopMic();
-    document.querySelectorAll('.line.shadowing').forEach(x => x.classList.remove('shadowing'));
-  }
-};
 $('btn-submode').onclick = e => {
   subMode = subMode === 'both' ? 'en' : subMode === 'en' ? 'off' : 'both';
   e.target.textContent = '字幕：' + (subMode === 'both' ? '日英' : subMode === 'en' ? '英語のみ' : 'オフ');
