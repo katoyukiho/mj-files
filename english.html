@@ -73,7 +73,8 @@
   .p-close { width: 38px; height: 38px; border-radius: 50%; border: 1px solid #3a3a48; background: none; color: #fff; font-size: 17px; cursor: pointer; }
   .p-title { font-size: 13.5px; color: #c9ccd4; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .p-note { font-size: 12px; color: #8a7cff; padding: 0 14px 4px; }
-  .player-wrap { position: sticky; top: 0; z-index: 20; width: 100%; padding-top: 56.25%; background: #000; }
+  .player-sticky { position: sticky; top: 0; z-index: 20; background: #17171f; }
+  .player-wrap { position: relative; width: 100%; padding-top: 56.25%; background: #000; }
   .player-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; }
   .p-toggles { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px 2px; }
   .p-toggles button { padding: 6px 11px; font-size: 12.5px; border: 1px solid #3a3a48; background: #1e1e28; color: #c9ccd4; border-radius: 999px; cursor: pointer; }
@@ -271,12 +272,14 @@
       <div class="p-title" id="p-title"></div>
     </div>
     <div class="p-note hidden" id="p-note">この動画の日本語字幕は一部のみのため、途中から日本語が表示されません。</div>
+    <div class="player-sticky">
     <div class="player-wrap"><div id="player"></div></div>
     <div class="p-toggles">
       <button id="btn-repeat-line">この文をリピート</button>
       <button id="btn-shadow">シャドーイング</button>
       <button id="btn-submode">字幕：日英</button>
       <button id="btn-jamode">日本語：ふつう</button>
+    </div>
     </div>
     <div class="lines" id="lines"></div>
     <div class="word-pop hidden" id="word-pop"></div>
@@ -845,8 +848,9 @@ function tick() {
     updateNow();
   }
   const metas = lineWords(current.lines[curIdx]);
+  const wordT = t + 0.25;
   let wi = -1;
-  for (let j = 0; j < metas.length; j++) { if (t >= metas[j].at) wi = j; }
+  for (let j = 0; j < metas.length; j++) { if (wordT >= metas[j].at) wi = j; }
   if (wi !== curWord && wi >= 0) {
     curWord = wi;
     const lineEl = $('line-' + curIdx);
@@ -859,7 +863,7 @@ function updateNow() {
   document.querySelectorAll('#lines .line').forEach((el, i) => el.classList.toggle('current', i === curIdx));
   const el = $('line-' + curIdx);
   if (el) {
-    const pw = document.querySelector('.player-wrap');
+    const pw = document.querySelector('.player-sticky');
     const ph = pw ? pw.offsetHeight : 0;
     const y = el.getBoundingClientRect().top + window.scrollY - ph - 10;
     window.scrollTo({ top: y, behavior: 'smooth' });
