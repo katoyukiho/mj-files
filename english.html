@@ -73,6 +73,17 @@
   .p-close { width: 38px; height: 38px; border-radius: 50%; border: 1px solid #3a3a48; background: none; color: #fff; font-size: 17px; cursor: pointer; }
   .p-title { font-size: 13.5px; color: #c9ccd4; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .p-note { font-size: 12px; color: #8a7cff; padding: 0 14px 4px; }
+  .focus-count { font-size: 12px; color: #8d8d9e; padding: 2px 14px 6px; }
+  body.focus-mode #lines .line { opacity: .25; }
+  body.focus-mode #lines .line.current { opacity: 1; }
+  body.focus-mode #lines .line.current .en { font-size: 21px; }
+  .picks-label { font-size: 13px; font-weight: 700; color: #5d5d70; margin: 16px 0 8px; }
+  .celebrate { position: fixed; inset: 0; background: rgba(23,23,31,.72); display: flex; align-items: center; justify-content: center; z-index: 200; padding: 20px; }
+  .celebrate.hidden { display: none; }
+  .celebrate-card { background: #fff; border-radius: 18px; padding: 30px 26px; text-align: center; max-width: 340px; width: 100%; }
+  .celebrate-big { font-size: 21px; font-weight: 800; color: #6257e8; margin-bottom: 8px; }
+  .celebrate-sub { font-size: 14.5px; color: #44454f; margin-bottom: 20px; }
+  .celebrate-card button { background: #6257e8; color: #fff; border: none; font-weight: 700; font-size: 15px; padding: 11px 34px; border-radius: 999px; cursor: pointer; }
   .player-sticky { position: sticky; top: 0; z-index: 20; background: #17171f; }
   .player-wrap { position: relative; width: 100%; padding-top: 56.25%; background: #000; }
   .player-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -257,6 +268,7 @@
     </div>
     <div id="search-status" class="search-status"></div>
     <div id="search-results"></div>
+    <div id="picks-box"></div>
     <div class="chips" id="channel-chips"></div><div id="lesson-list"></div></section>
 
   <section id="view-detail" class="hidden">
@@ -293,7 +305,9 @@
       <button id="btn-shadow">シャドーイング</button>
       <button id="btn-submode">字幕：日英</button>
       <button id="btn-jamode">日本語：ふつう</button>
+      <button id="btn-focus">フォーカス</button>
     </div>
+    <div class="focus-count hidden" id="focus-count"></div>
     </div>
     <div class="p-note hidden" id="p-note">この動画の日本語字幕は一部のみのため、途中から日本語が表示されません。</div>
     <div class="p-note">字幕と翻訳は、動画に付いている字幕をもとに自動生成しています。元の字幕の聞き取り誤りはそのまま残るため、動画によって精度が変わります。</div>
@@ -318,6 +332,13 @@
 
   <p class="note" id="rights-note">権利について：動画はYouTubeの公式埋め込みで再生しており、動画の権利は各権利者に帰属します。当サービスが提供するのは字幕データと学習機能のみです。権利者から申立てがあった場合は、該当レッスンを速やかに取り下げます。</p>
   <div id="toast" class="toast hidden" role="status"></div>
+  <div id="celebrate" class="celebrate hidden">
+    <div class="celebrate-card">
+      <div class="celebrate-big">今日の目標を達成しました</div>
+      <div class="celebrate-sub" id="celebrate-sub"></div>
+      <button id="btn-celebrate-close">閉じる</button>
+    </div>
+  </div>
   <div id="sheet-wrap" class="sheet-wrap hidden">
     <div class="sheet">
       <div class="sheet-title" id="sheet-title"></div>
@@ -5982,6 +6003,45 @@ function renderLangChips() {
     store.set('evp_learn_lang', learnLang);
     renderLangChips();
   });
+  renderPicks();
+}
+
+/* Recommended starter videos per learning language. Lessons are
+   pre-generated into the shared cache, so these open instantly. */
+const PICKS = {
+  en: [
+    { v: 'UNP03fDSj1U', t: 'Try something new for 30 days | Matt Cutts', c: 'TED', d: '3:28' },
+    { v: 'eIho2S0ZahI', t: 'How to Speak So That People Want to Listen | Julian Treasure', c: 'TED', d: '9:59' },
+    { v: 'fLJsdqxnZb0', t: 'The happy secret to better work | Shawn Achor', c: 'TED', d: '12:21' },
+  ],
+  es: [
+    { v: 'fE8y9V-XyWw', t: 'Atrévete a cambiar un hábito | Yesid Barrera', c: 'TEDxUFM', d: '14:06' },
+    { v: 'bSkuXi56I3k', t: 'Los 5 hábitos que transforman tu vida | David Samra', c: 'TEDxUniversidadPanamericana', d: '17:57' },
+  ],
+  zh: [
+    { v: 'uiJ4zibW8_M', t: '沒有「負面能量」是好事嗎？需要重新認識的「情緒反應」', c: 'TEDx', d: '15:23' },
+    { v: '6i7RcP39NB0', t: '留十八分鐘給自己：蔣勳', c: 'TEDxTaipei', d: '24:43' },
+  ],
+  ko: [
+    { v: 'WFq-vtUQHDM', t: '세상은 거창한 사람만 바꾸는 게 아닙니다', c: '세바시', d: '7:41' },
+    { v: 'k2M85SRIuVk', t: '올해 잘한 일은 안 보이고 망친 일만 떠오른다면...2천억 배를 잃고도 기회를 찾은 인생역전 이야기 | 김인', c: '세바시', d: '20:59' },
+  ],
+  ja: [
+    { v: 'cjtmDEG-B7U', t: '人生の価値は、何を得るかではなく、何を残すかにある。| 田口一成', c: 'TEDxHimi', d: '16:11' },
+    { v: '4jfcE8u9KOM', t: '感動を創造する言葉の伝え方 | 佐藤昌樹', c: 'TEDxMeijiUniversity', d: '19:09' },
+  ],
+};
+function renderPicks() {
+  const box = $('picks-box');
+  if (!box) return;
+  const list = PICKS[learnLang] || [];
+  if (!list.length) { box.innerHTML = ''; return; }
+  box.innerHTML = '<div class="picks-label">おすすめ動画（' + langNameOf(learnLang) + '）</div>' +
+    list.map(p =>
+      `<div class="result-card"><img src="https://i.ytimg.com/vi/${p.v}/hqdefault.jpg" alt="">` +
+      `<div><div class="t">${esc(p.t)}</div><div class="m">${esc(p.c)}${p.d ? ' ・ ' + esc(p.d) : ''}</div></div>` +
+      `<button data-v="${p.v}">レッスンを作る</button></div>`).join('');
+  box.querySelectorAll('button[data-v]').forEach(b => b.onclick = () => importLesson(b.dataset.v, b));
 }
 
 let saved = store.get('evp_saved', []);
@@ -6313,7 +6373,19 @@ function flushStudyTime() {
   t[k] = (t[k] || 0) + s;
   store.set('evp_time', t);
   studyPend -= s;
+  if ((t[k] || 0) >= goalMin() * 60) {
+    const ck = 'evp_celebrated_' + k;
+    if (!store.get(ck, false)) {
+      store.set(ck, true);
+      const sub = $('celebrate-sub');
+      if (sub) sub.textContent = '連続学習 ' + streakDays() + ' 日目です。この調子で続けましょう。';
+      const ov = $('celebrate');
+      if (ov) ov.classList.remove('hidden');
+      renderGoal();
+    }
+  }
 }
+$('btn-celebrate-close').onclick = () => $('celebrate').classList.add('hidden');
 function openLesson(lesson, unitIdx = null) {
   current = lesson; curIdx = -1; curWord = -1;
   unitWatch = unitIdx;
@@ -6330,6 +6402,7 @@ function openLesson(lesson, unitIdx = null) {
     : 'この動画の日本語字幕は一部のみのため、途中から日本語が表示されません。';
   $('p-note').classList.toggle('hidden', !lesson.jaPartial);
   $('btn-jamode').classList.toggle('hidden', lesson.mainLang === 'ja');
+  applyFocus();
   hideWordPop();
   renderLines();
   const startSec = unitIdx != null ? lesson.lines[unitIdx * UNIT_SIZE].start : lesson.startAt;
@@ -6609,6 +6682,7 @@ function tick() {
 }
 
 function updateNow() {
+  if (focusMode && current && curIdx >= 0) $('focus-count').textContent = (curIdx + 1) + ' / ' + current.lines.length;
   document.querySelectorAll('#lines .line').forEach((el, i) => el.classList.toggle('current', i === curIdx));
   const el = $('line-' + curIdx);
   if (el) {
@@ -6667,6 +6741,19 @@ $('btn-jamode').onclick = e => {
   e.target.textContent = '日本語：' + (jaMode === 'kansai' ? '関西弁' : 'ふつう');
   renderLines(); curWord = -1; updateNow();
 };
+let focusMode = store.get('evp_focus', false);
+function applyFocus() {
+  document.body.classList.toggle('focus-mode', focusMode);
+  $('btn-focus').classList.toggle('on', focusMode);
+  $('focus-count').classList.toggle('hidden', !focusMode);
+  if (focusMode && current && curIdx >= 0) $('focus-count').textContent = (curIdx + 1) + ' / ' + current.lines.length;
+}
+$('btn-focus').onclick = () => {
+  focusMode = !focusMode;
+  store.set('evp_focus', focusMode);
+  applyFocus();
+  updateNow();
+};
 
 /* ---------- saved ---------- */
 function renderSaved() {
@@ -6705,7 +6792,8 @@ function renderGoal() {
   const pct = Math.min(100, Math.round(sec / (g * 60) * 100));
   el.innerHTML = `<div class="g-title">今日の目標：${g}分${rem > 0 ? `（達成まで あと${rem}分）` : '（達成しました！）'}</div>` +
     `<div class="prog" style="height:8px"><div style="width:${pct}%"></div></div>` +
-    `<div class="g-sub">今日の学習：${fmtStudy(sec)} ・ 連続学習：${streakDays()}日</div>`;
+    `<div class="g-sub">今日の学習：${fmtStudy(sec)} ・ 連続学習：${streakDays()}日</div>` +
+    `<div class="g-sub">${g}分は約${g * 16}文です。1週間続けると約${g * 16 * 7}文になります。</div>`;
 }
 function renderRecord() {
   const studied = LESSONS.reduce((a, l) => a + ((prog[l.id] ?? -1) + 1), 0);
@@ -6887,7 +6975,7 @@ function renderGenerationProgress() {
     '<div class="gen-note"><span>進捗は目安です。画面を閉じずにお待ちください。</span><span>' + Math.floor(elapsed) + '秒</span></div></div>';
 }
 function setGenerationControls(activeButton) {
-  document.querySelectorAll('#search-results button[data-v]').forEach(b => {
+  document.querySelectorAll('#search-results button[data-v], #picks-box button[data-v]').forEach(b => {
     b.disabled = generationInProgress;
     if (generationInProgress && b === activeButton) b.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>生成中…';
     else b.textContent = 'レッスンを作る';
