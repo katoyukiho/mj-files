@@ -89,8 +89,11 @@
   .line.current .ja { color: #a7adb9; }
   .line .en .kw { color: #2ec4b6; }
   .line .en .w.cur { text-decoration: underline; text-decoration-color: #ff3b30; text-decoration-thickness: 3px; text-underline-offset: 4px; }
-  .line .bm { position: absolute; top: 8px; right: 10px; border: none; background: none; font-size: 16px; cursor: pointer; color: #596069; padding: 2px; }
-  .line .bm.saved { color: #6257e8; }
+  .line .bm { position: absolute; top: 8px; right: 10px; border: none; background: none; font-size: 19px; cursor: pointer; color: #596069; padding: 2px; }
+  .line .bm.saved { color: #ffb020; }
+  .line .bm.pop { animation: bm-pop .3s ease; }
+  @keyframes bm-pop { 40% { transform: scale(1.45); } }
+  .toast { position: fixed; left: 50%; bottom: 128px; transform: translateX(-50%); background: #22252a; color: #fff; font-size: 14px; font-weight: 700; padding: 11px 18px; border-radius: 999px; box-shadow: 0 8px 24px rgba(0,0,0,.35); z-index: 60; white-space: nowrap; }
   .line .shadow-badge { display: none; font-size: 11.5px; color: #6257e8; font-weight: 700; margin-top: 4px; }
   .line.shadowing .shadow-badge { display: block; }
   .control-bar { position: sticky; bottom: 0; background: #17171f; border-top: 1px solid #2a2a36; padding: 10px 16px 16px; }
@@ -301,6 +304,7 @@
   <section id="view-record" class="hidden"><div id="record-box"></div></section>
 
   <p class="note" id="rights-note">権利について：動画はYouTubeの公式埋め込みで再生しており、動画の権利は各権利者に帰属します。当サービスが提供するのは字幕データと学習機能のみです。権利者から申立てがあった場合は、該当レッスンを速やかに取り下げます。</p>
+  <div id="toast" class="toast hidden" role="status"></div>
 </main>
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
@@ -360,6 +364,15 @@ function toggleSave(lid, i) {
   const k = sKey(lid, i), p = saved.indexOf(k);
   if (p >= 0) saved.splice(p, 1); else saved.push(k);
   store.set('evp_saved', saved);
+}
+let toastTimer = null;
+function showToast(msg) {
+  const t = $('toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.remove('hidden');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.add('hidden'), 1700);
 }
 function toggleWord(lid, i, k) {
   const key = wKey(lid, i, k), p = myWords.indexOf(key);
@@ -662,7 +675,7 @@ function renderLines() {
       (subMode === 'both' ? `<div class="ja">${esc(subText)}</div>` : '') +
       `<div class="shadow-badge">🎤 声に出してマネしてみましょう</div>` +
       `<div class="voice-slot"></div>` +
-      `<button class="bm ${isSaved(current.id, i) ? 'saved' : ''}" data-i="${i}">🔖</button></div>`;
+      `<button class="bm ${isSaved(current.id, i) ? 'saved' : ''}" data-i="${i}">${isSaved(current.id, i) ? '★' : '☆'}</button></div>`;
   }).join('');
   document.querySelectorAll('#lines .line').forEach(el => {
     el.onclick = e => {
@@ -671,7 +684,12 @@ function renderLines() {
     };
   });
   document.querySelectorAll('#lines .bm').forEach(b => b.onclick = () => {
-    toggleSave(current.id, +b.dataset.i); b.classList.toggle('saved');
+    toggleSave(current.id, +b.dataset.i);
+    const on = isSaved(current.id, +b.dataset.i);
+    b.classList.toggle('saved', on);
+    b.textContent = on ? '★' : '☆';
+    b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+    showToast(on ? '保存リストに入れました' : '保存を取り消しました');
   });
   document.querySelectorAll('#lines .en .w').forEach(s => s.onclick = e => {
     e.stopPropagation();
@@ -703,7 +721,10 @@ function showWordPop(lineIdx, wordIdx) {
       sb.classList.toggle('added', on);
     };
     syncSave();
-    sb.onclick = () => { toggleWord(current.id, lineIdx, ki); syncSave(); };
+    sb.onclick = () => {
+      toggleWord(current.id, lineIdx, ki); syncSave();
+      showToast(hasWord(current.id, lineIdx, ki) ? '保存リストに入れました' : '保存を取り消しました');
+    };
   }
 }
 function hideWordPop() { $('word-pop').classList.add('hidden'); }
@@ -963,7 +984,7 @@ function renderSaved() {
   html += '<div class="unit-label" style="text-align:left;margin-top:18px">保存したフレーズ</div>';
   html += phraseItems.length ? phraseItems.map(x =>
     `<div class="saved-line"><div class="en">${esc(x.ln.en || '')}</div><div class="ja">${esc(x.l.mainLang === 'ja' ? (x.ln.ja || '') : jaOf(x.ln))}</div><div class="src">${esc(x.l.title)}</div></div>`).join('')
-    : '<div class="empty">まだありません。再生画面の字幕の 🔖 で保存できます。</div>';
+    : '<div class="empty">まだありません。再生画面の字幕の ☆ で保存できます。</div>';
   $('saved-list').innerHTML = html;
 }
 
