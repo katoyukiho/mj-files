@@ -5943,12 +5943,16 @@ function toKansaiFront(t) {
   s = s.replace(/てしまう/g, 'てもう').replace(/でしまう/g, 'でもう');
   s = s.replace(/なんだ([。！])/g, 'やねん$1');
   s = s.replace(/だよ([。！？])/g, 'やで$1');
-  const keep = ['危ない', '少ない', '切ない', '情けない', '仕方ない', 'しょうがない', '申し訳ない', 'もったいない', 'くだらない'];
+  const keep = ['危ない', '少ない', '切ない', '情けない', '仕方ない', 'しょうがない', '申し訳ない', 'もったいない', 'くだらない', 'はない', 'ではない', 'のない', 'ないで', 'ないと', 'ないかも'];
   const ph = i => String.fromCharCode(2) + i + String.fromCharCode(3);
   keep.forEach((w, i) => { s = s.split(w).join(ph(i)); });
   s = s.replace(/([ぁ-ん])ない/g, '$1へん');
   keep.forEach((w, i) => { s = s.split(ph(i)).join(w); });
   s = s.replace(/いい([。！？、]|$)/g, 'ええ$1');
+  s = s.replace(/でした([。！？]|$)/g, 'やった$1');
+  s = s.replace(/である([。！？]|$)/g, 'や$1');
+  s = s.replace(/ます([。！？]|$)/g, 'ますねん$1');
+  s = s.replace(/です([。！？]|$)/g, 'やねん$1');
   s = s.replace(/だ([。！？])/g, 'や$1');
   if (s.length <= 10) s = s.replace(/ありがとう/g, 'おおきに');
   return s;
@@ -6531,7 +6535,7 @@ function smoothTime(raw, playing, rate) {
   if (!playing) { timeAnchor = { raw, ms: now }; return raw; }
   if (raw !== timeAnchor.raw) { timeAnchor = { raw, ms: now }; return raw; }
   const est = raw + ((now - timeAnchor.ms) / 1000) * rate;
-  return Math.min(est, raw + 0.8);
+  return Math.min(est, raw + 0.35);
 }
 
 function tick() {
@@ -6885,7 +6889,6 @@ function setGenerationControls(activeButton) {
   document.querySelectorAll('#search-results button[data-v]').forEach(b => {
     b.disabled = generationInProgress;
     if (generationInProgress && b === activeButton) b.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>生成中…';
-    else if (generationInProgress) b.textContent = '生成中…';
     else b.textContent = 'レッスンを作る';
   });
   $('btn-search').disabled = generationInProgress;
