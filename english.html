@@ -228,7 +228,7 @@ let micStream = null, recOK = false, recorder = null, recog = null, recForLine =
 let subMode = 'both'; // both | en | off
 let jaMode = localStorage.getItem('evp_ja_mode') || 'std'; // std | kansai
 function jaOf(ln) { return jaMode === 'kansai' ? (ln.jaKansai || ln.ja || '') : (ln.jaStd || ln.ja || ''); }
-const RATES = [1, 0.75, 1.25, 1.5, 0.5];
+const RATES = [1, 0.75, 0.5, 1.25, 1.5];
 let rateIdx = 0;
 let channelFilter = 'すべて';
 
@@ -263,6 +263,12 @@ function persistImported(lesson) {
   store.set('evp_imported', arr.slice(0, 20));
 }
 const fmt = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function dayStr(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function markStudyDay() {
+  const days = store.get('evp_days', []);
+  const t = dayStr(new Date());
+  if (!days.includes(t)) { days.push(t); store.set('evp_days', days); }
+}
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 // word metas for a line: real per-word timings when ln.w exists
@@ -363,7 +369,7 @@ $('node-quiz').onclick = () => { showTab('quiz'); renderQuiz(detailLesson); };
 
 function lessonKeys(lesson) {
   const out = [];
-  lesson.lines.forEach((ln, i) => (ln.keys || []).forEach((k, ki) => out.push({ lesson, lineIdx: i, keyIdx: ki, ph: k.ph, gl: k.gl, ex: ln.en })));
+  lesson.lines.forEach((ln, i) => (ln.keys || []).forEach((k, ki) => out.push({ lesson, lineIdx: i, keyIdx: ki, ph: k.ph, gl: k.gl, ex: lesson.mainLang === 'ja' ? (ln.ja || '') : (ln.en || '') })));
   return out;
 }
 function renderDetailWords() {
@@ -410,6 +416,7 @@ $('btn-pick-back').onclick = () => { $('view-pick').classList.add('hidden'); if 
 /* ---------- player ---------- */
 function openLesson(lesson) {
   current = lesson; curIdx = -1; curWord = -1;
+  markStudyDay();
   repeatLine = false; shadowing = false; shadowWait = false;
   $('btn-repeat-line').classList.remove('on'); $('btn-shadow').classList.remove('on');
   ['view-list', 'view-detail', 'view-pick', 'view-saved', 'view-quiz', 'view-record'].forEach(v => $(v).classList.add('hidden'));
@@ -544,13 +551,35 @@ function stopRec() {
   try { if (recog) recog.stop(); } catch (e) {}
   recog = null;
 }
+function matchScore(orig, recog) {
+  if (!orig || !recog) return null;
+  if (current && current.mainLang === 'ja') {
+    const norm = s => s.replace(/[\s。、・！？!?.,，…「」『』（）()]/g, '');
+    const a = norm(orig), b = norm(recog);
+    if (!a || !b) return null;
+    if (a.length < 2 || b.length < 2) return a === b ? 100 : 0;
+    const grams = new Set();
+    for (let i = 0; i + 1 < b.length; i++) grams.add(b.slice(i, i + 2));
+    let hit = 0, total = 0;
+    for (let i = 0; i + 1 < a.length; i++) { total++; if (grams.has(a.slice(i, i + 2))) hit++; }
+    return total ? Math.round(hit / total * 100) : null;
+  }
+  const words = s => s.toLowerCase().replace(/[^a-z0-9'\s-]/g, ' ').split(/\s+/).filter(Boolean);
+  const ow = words(orig), rw = new Set(words(recog));
+  if (!ow.length || !rw.size) return null;
+  const hit = ow.filter(w => rw.has(w)).length;
+  return Math.round(hit / ow.length * 100);
+}
 function attachVoice(lineIdx, url) {
   const el = $('line-' + lineIdx);
   if (!el || !current) return;
   const slot = el.querySelector('.voice-slot');
   if (!slot) return;
+  const ln = current.lines[lineIdx];
+  const score = recogText && ln ? matchScore(current.mainLang === 'ja' ? (ln.ja || '') : (ln.en || ''), recogText) : null;
   slot.innerHTML = `<div class="voice-row"><button type="button">▶ 自分の声</button></div>` +
-    (recogText ? `<div class="recog">認識結果：${esc(recogText)}</div>` : '');
+    (recogText ? `<div class="recog">認識結果：${esc(recogText)}</div>` : '') +
+    (score !== null ? `<div class="recog">一致度：${score}%</div>` : '');
   const audio = new Audio(url);
   slot.querySelector('button').onclick = e => { e.stopPropagation(); audio.play(); };
 }
@@ -677,8 +706,19 @@ function renderSaved() {
 function renderRecord() {
   const studied = LESSONS.reduce((a, l) => a + ((prog[l.id] ?? -1) + 1), 0);
   const total = LESSONS.reduce((a, l) => a + l.lines.length, 0);
+  const daySet = new Set(store.get('evp_days', []));
+  let streak = 0;
+  const cur = new Date(); cur.setHours(0, 0, 0, 0);
+  if (!daySet.has(dayStr(cur))) cur.setDate(cur.getDate() - 1);
+  while (daySet.has(dayStr(cur))) { streak++; cur.setDate(cur.getDate() - 1); }
+  const mon = new Date(); mon.setHours(0, 0, 0, 0);
+  mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
+  let weekDays = 0;
+  for (let i = 0; i < 7; i++) { const d = new Date(mon); d.setDate(mon.getDate() + i); if (daySet.has(dayStr(d))) weekDays++; }
   $('record-box').innerHTML =
     `<div class="stat-grid">` +
+    `<div class="stat"><div class="n">${streak}日</div><div class="l">連続学習</div></div>` +
+    `<div class="stat"><div class="n">${weekDays}日</div><div class="l">今週の学習</div></div>` +
     `<div class="stat"><div class="n">${studied}</div><div class="l">学習したフレーズ（全${total}）</div></div>` +
     `<div class="stat"><div class="n">${myWords.length}</div><div class="l">保存した単語</div></div>` +
     `<div class="stat"><div class="n">${saved.length}</div><div class="l">保存したフレーズ</div></div>` +
