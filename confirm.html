@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>お申し込み内容の確認｜動画で英語</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif; color: #22252a; background: #f4f3fb; line-height: 1.8; font-size: 15px; }
+  .wrap { max-width: 680px; margin: 0 auto; padding: 40px 20px 64px; }
+  h1 { font-size: 24px; margin-bottom: 8px; }
+  .sub { color: #5d5d70; font-size: 13.5px; margin-bottom: 28px; }
+  .box { background: #fff; border: 2px solid #6257e8; border-radius: 16px; padding: 28px 24px; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+  th, td { padding: 11px 6px; text-align: left; vertical-align: top; font-size: 14.5px; border-bottom: 1px solid #e3e1f2; }
+  th { width: 36%; font-weight: 700; color: #6257e8; }
+  .agree { display: flex; gap: 10px; align-items: flex-start; background: #f4f3fb; border-radius: 10px; padding: 14px 16px; font-size: 14.5px; margin-bottom: 20px; }
+  .agree input { width: 20px; height: 20px; margin-top: 3px; }
+  .btn { display: block; width: 100%; text-align: center; background: #b9b9c9; color: #fff; font-weight: 800; font-size: 16.5px; padding: 16px; border: none; border-radius: 999px; cursor: not-allowed; }
+  .btn.ready { background: #6257e8; cursor: pointer; }
+  .prep { background: #fff7e6; border: 1px solid #f0d48a; color: #6b5310; border-radius: 12px; padding: 12px 16px; font-size: 14px; font-weight: 700; text-align: center; margin-top: 16px; }
+  .note { font-size: 13px; color: #5d5d70; margin-top: 14px; }
+  .back { display: inline-block; margin-top: 28px; color: #6257e8; font-weight: 700; text-decoration: none; }
+  footer { margin-top: 36px; color: #5d5d70; font-size: 12.5px; }
+  footer a { color: #6257e8; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>お申し込み内容の確認</h1>
+  <p class="sub">有料プランへのお申し込み前に、以下の内容をご確認ください。</p>
+  <div class="box">
+    <table>
+      <tr><th>プラン名・内容</th><td>「動画で英語」有料プラン。新規レッスン作成は月30本まで、その他の学習機能は制限なく利用できます。</td></tr>
+      <tr><th>契約期間・更新</th><td>契約期間の定めはありません。解約のお手続きがない限り、毎月自動で更新される継続契約です。</td></tr>
+      <tr><th>価格</th><td>月額500円（税込）。無料期間はありません。有料プランへの申し込み時点で初回分が請求されます。</td></tr>
+      <tr><th>支払時期・方法</th><td>初回はこの後の決済画面で即時決済されます。以降は毎月の更新日に、クレジットカードで自動決済されます。決済はStripeを通じて行います。</td></tr>
+      <tr><th>提供時期</th><td>決済完了後、ただちに有料プランの機能をご利用いただけます。</td></tr>
+      <tr><th>申込期限</th><td>申込期限はありません。いつでもお申し込みいただけます。</td></tr>
+      <tr><th>解約方法</th><td>ログイン後の「プラン・お支払いの管理」からいつでも解約できます。解約後も、その利用期間の最終日までご利用いただけます。日割り計算による返金は行いません。違約金はありません。</td></tr>
+    </table>
+    <label class="agree">
+      <input type="checkbox" id="agree" disabled>
+      <span><a href="https://roomofsabichan.github.io/mj-files/terms.html">利用規約</a>と<a href="https://roomofsabichan.github.io/mj-files/tokushoho.html">特定商取引法に基づく表記</a>を確認し、上記の内容（自動更新を含みます）に同意します。</span>
+    </label>
+    <button class="btn" id="pay" disabled>月額500円（税込）を支払って申し込む</button>
+    <p class="prep">現在、申し込み受付の準備中です。受付開始後、このボタンから決済画面へ進めるようになります。</p>
+    <p class="note">決済完了後は、領収書メール（Stripeから）と、次回更新日・解約方法を記載した申込み完了メールをお送りします。</p>
+  </div>
+  <a class="back" href="https://roomofsabichan.github.io/mj-files/english-intro.html">← 紹介ページに戻る</a>
+  <footer>
+    <p><a href="https://roomofsabichan.github.io/mj-files/tokushoho.html">特定商取引法に基づく表記</a> ／ <a href="https://roomofsabichan.github.io/mj-files/terms.html">利用規約</a> ／ <a href="https://roomofsabichan.github.io/mj-files/privacy.html">プライバシーポリシー</a> ／ <a href="https://roomofsabichan.github.io/mj-files/help.html">FAQ・お問い合わせ</a></p>
+  </footer>
+</div>
+</body>
+</html>
