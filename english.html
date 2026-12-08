@@ -113,6 +113,7 @@
   .word-pop .w { font-size: 19px; font-weight: 800; }
   .word-pop .g { font-size: 14px; color: #55556a; margin-top: 2px; }
   .word-pop button { margin-top: 10px; padding: 8px 13px; border: none; border-radius: 999px; background: #6257e8; color: #17171f; font-weight: 700; font-size: 13px; cursor: pointer; }
+  .word-pop button.added { background: #0ca678; color: #fff; }
   .voice-row { margin-top: 6px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .voice-row button { padding: 5px 11px; font-size: 12px; border-radius: 999px; border: 1px solid #6257e8; background: none; color: #6257e8; cursor: pointer; }
   .recog { font-size: 12px; color: #9aa0ab; margin-top: 4px; }
@@ -228,6 +229,7 @@
         <button id="btn-play">▶</button>
         <button id="btn-next">⏭</button>
         <button class="rate" id="btn-rate">1x</button>
+        <button id="btn-mute">🔊</button>
       </div>
     </div>
   </section>
@@ -343,7 +345,7 @@ function segLen(l) { return fmt(l.endAt - l.startAt); }
 function renderChips() {
   const chans = ['すべて', ...new Set(LESSONS.map(l => l.channel))];
   $('channel-chips').innerHTML = chans.map(c =>
-    `<button class="chip ${c === channelFilter ? 'active' : ''}" data-c="${c}">${c === 'すべて' ? 'すべて' : c + 'から探す'}</button>`).join('');
+    `<button class="chip ${c === channelFilter ? 'active' : ''}" data-c="${c}">${c === 'すべて' ? 'すべて' : c === '検索から' ? '取り込んだ動画' : c + 'から探す'}</button>`).join('');
   document.querySelectorAll('#channel-chips .chip').forEach(b => b.onclick = () => { channelFilter = b.dataset.c; renderChips(); renderList(); });
 }
 function renderList() {
@@ -503,6 +505,7 @@ $('btn-pick-back').onclick = () => { $('view-pick').classList.add('hidden'); if 
 /* ---------- player ---------- */
 let unitWatch = null; // unit index while watching in unit mode, else null
 let studyLast = 0, studyPend = 0; // study-time accumulation (seconds, float)
+let studyDayMarked = false; // study day is recorded on first actual playback, not on open
 function flushStudyTime() {
   const s = Math.floor(studyPend);
   if (s <= 0) return;
@@ -516,7 +519,7 @@ function openLesson(lesson, unitIdx = null) {
   current = lesson; curIdx = -1; curWord = -1;
   unitWatch = unitIdx;
   studyLast = 0; studyPend = 0;
-  markStudyDay();
+  studyDayMarked = false;
   repeatLine = false; shadowing = false; shadowWait = false;
   $('btn-repeat-line').classList.remove('on'); $('btn-shadow').classList.remove('on');
   ['view-list', 'view-detail', 'view-pick', 'view-saved', 'view-quiz', 'view-record'].forEach(v => $(v).classList.add('hidden'));
@@ -590,12 +593,25 @@ function showWordPop(lineIdx, wordIdx) {
   const m = metas[wordIdx];
   if (!m) return;
   const pop = $('word-pop');
+  const ki = m.key ? (ln.keys || []).indexOf(m.key) : -1;
   pop.innerHTML = `<div class="w">${esc(m.key ? m.key.ph : m.w)}</div>` +
     `<div class="g">${m.key ? esc(m.key.gl) : esc(jaOf(ln))}</div>` +
-    `<button id="wp-play">この文を再生</button> <button id="wp-close" style="background:#e2e2ee">閉じる</button>`;
+    `<button id="wp-play">この文を再生</button>` +
+    (ki >= 0 ? ` <button id="wp-save"></button>` : '') +
+    ` <button id="wp-close" style="background:#e2e2ee">閉じる</button>`;
   pop.classList.remove('hidden');
   $('wp-play').onclick = () => { hideWordPop(); seekLine(lineIdx); };
   $('wp-close').onclick = hideWordPop;
+  if (ki >= 0) {
+    const sb = $('wp-save');
+    const syncSave = () => {
+      const on = hasWord(current.id, lineIdx, ki);
+      sb.textContent = on ? '追加済み' : '追加する';
+      sb.classList.toggle('added', on);
+    };
+    syncSave();
+    sb.onclick = () => { toggleWord(current.id, lineIdx, ki); syncSave(); };
+  }
 }
 function hideWordPop() { $('word-pop').classList.add('hidden'); }
 
@@ -714,9 +730,10 @@ function tick() {
   if (playing && studyLast) studyPend += (nowMs - studyLast) / 1000;
   studyLast = nowMs;
   if (studyPend >= 5) flushStudyTime();
-  const dur = (player.getDuration && player.getDuration()) || current.endAt;
-  $('t-cur').textContent = fmt(t);
-  $('t-dur').textContent = fmt(dur);
+  // record the study day only once playback actually starts
+  if (playing && !studyDayMarked) { studyDayMarked = true; markStudyDay(); }
+  $('t-cur').textContent = fmt(t - current.startAt);
+  $('t-dur').textContent = fmt(current.endAt - current.startAt);
   const span = current.endAt - current.startAt;
   const pct = Math.min(100, Math.max(0, (t - current.startAt) / span * 100));
   const seek = $('seek');
@@ -788,6 +805,13 @@ $('btn-rate').onclick = () => {
   rateIdx = (rateIdx + 1) % RATES.length;
   if (player) player.setPlaybackRate(RATES[rateIdx]);
   $('btn-rate').textContent = RATES[rateIdx] + 'x';
+};
+let muted = false;
+$('btn-mute').onclick = () => {
+  if (!player || !player.mute || !player.unMute) return;
+  muted = !muted;
+  if (muted) player.mute(); else player.unMute();
+  $('btn-mute').textContent = muted ? '🔇' : '🔊';
 };
 $('seek').addEventListener('input', e => {
   if (!player || !current) return;
@@ -891,44 +915,100 @@ function renderRecord() {
 }
 
 /* ---------- quiz ---------- */
-let quizState = null;
-let quizCtx = { lesson: null, unitIdx: null };
-function renderQuiz(lesson, unitIdx = null) {
-  let pool = [];
-  if (lesson && unitIdx != null) {
-    pool = unitKeys(lesson, unitIdx);
-  } else {
-    LESSONS.forEach(l => lessonKeys(l).forEach(k => { if (hasWord(l.id, k.lineIdx, k.keyIdx)) pool.push(k); }));
-    if (!pool.length) LESSONS.forEach(l => lessonKeys(l).forEach(k => pool.push(k)));
-    if (lesson) { const own = lessonKeys(lesson); if (own.length) pool = own; }
+let quizState = null; // { set, idx, answered, correct, pool, lesson, unitIdx }
+function shuffle(a) { const r = a.slice(); for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = r[i]; r[i] = r[j]; r[j] = t; } return r; }
+function buildQuizPool(lesson, unitIdx) {
+  if (lesson && unitIdx != null) return unitKeys(lesson, unitIdx);
+  if (lesson) {
+    const own = lessonKeys(lesson);
+    const added = own.filter(k => hasWord(lesson.id, k.lineIdx, k.keyIdx));
+    return added.length ? added : own;
   }
-  quizCtx = { lesson, unitIdx };
-  if (!pool.length) { $('quiz-box').innerHTML = '<div class="empty">クイズに使う単語がありません。</div>'; return; }
-  if (!quizState || quizState.pool !== pool) quizState = { pool, i: 0 };
-  const q = pool[Math.floor(Math.random() * pool.length)];
-  const others = pool.filter(x => x.gl !== q.gl).sort(() => Math.random() - 0.5).slice(0, 3);
-  const choices = [q, ...others].sort(() => Math.random() - 0.5);
-  quizState.i++;
+  let pool = [];
+  LESSONS.forEach(l => lessonKeys(l).forEach(k => { if (hasWord(l.id, k.lineIdx, k.keyIdx)) pool.push(k); }));
+  if (!pool.length) LESSONS.forEach(l => lessonKeys(l).forEach(k => pool.push(k)));
+  return pool;
+}
+function makeQuizSet(pool) {
+  const seen = new Set();
+  const uniq = pool.filter(k => { const id = k.lesson.id + ':' + k.lineIdx + ':' + k.keyIdx; if (seen.has(id)) return false; seen.add(id); return true; });
+  return shuffle(uniq).slice(0, 10);
+}
+function quizProgress(answered, total) { return total ? Math.round(answered / total * 100) : 0; }
+function quizDistractors(q, basePool) {
+  const used = new Set([q.gl]);
+  const out = [];
+  const take = arr => { shuffle(arr).forEach(x => { if (out.length < 3 && !used.has(x.gl)) { used.add(x.gl); out.push(x); } }); };
+  take(basePool);
+  if (out.length < 3) {
+    const all = [];
+    LESSONS.forEach(l => lessonKeys(l).forEach(k => all.push(k)));
+    take(all);
+  }
+  return out;
+}
+function renderQuiz(lesson, unitIdx = null) {
+  const pool = buildQuizPool(lesson, unitIdx);
+  if (!pool.length) { quizState = null; $('quiz-box').innerHTML = '<div class="empty">クイズに使う単語がありません。</div>'; return; }
+  quizState = { set: makeQuizSet(pool), idx: 0, answered: 0, correct: 0, pool, lesson, unitIdx };
+  renderQuizQuestion();
+}
+function renderQuizQuestion() {
+  const st = quizState;
+  if (!st) return;
+  const q = st.set[st.idx];
+  const total = st.set.length;
+  const choices = shuffle([q, ...quizDistractors(q, st.pool)]);
+  const last = st.idx + 1 >= total;
   $('quiz-box').innerHTML =
-    `<div class="pick-progress"><div style="width:${Math.min(100, quizState.i * 10)}%"></div></div>` +
-    `<div class="quiz-q"><div class="ask">この単語の意味は？</div><div class="word">${esc(q.ph)}</div>` +
+    `<div class="pick-progress"><div style="width:${quizProgress(st.answered, total)}%"></div></div>` +
+    `<div class="quiz-q"><div class="ask">この単語の意味は？（${st.idx + 1}／${total}問）</div><div class="word">${esc(q.ph)}</div>` +
     `<div class="ex">${esc(q.ex)}</div>` +
     choices.map(c => `<button class="choice" data-gl="${encodeURIComponent(c.gl)}">${esc(c.gl)}</button>`).join('') +
-    `<button class="quiz-next" id="quiz-next">次の問題</button></div>` +
-    (unitIdx != null ? `<p class="empty">このユニットの単語から出題されます。</p>` : `<p class="empty">保存した単語がある場合は、その単語から出題されます。</p>`);
+    `<button class="quiz-next" id="quiz-next">${last ? '結果を見る' : '次の問題'}</button></div>` +
+    (st.unitIdx != null ? `<p class="empty">このユニットの単語から出題されます。</p>` : st.lesson ? `<p class="empty">このレッスンの単語から出題されます。</p>` : `<p class="empty">保存した単語がある場合は、その単語から出題されます。</p>`);
   let answered = false;
   document.querySelectorAll('#quiz-box .choice[data-gl]').forEach(b => b.onclick = () => {
     const ok = decodeURIComponent(b.dataset.gl) === q.gl;
     b.classList.add(ok ? 'correct' : 'wrong');
     if (!answered) {
-      answered = true; quizStat.a++; if (ok) quizStat.c++; store.set('evp_quiz', quizStat);
-      if (quizCtx.unitIdx != null && quizCtx.lesson) setUnitStep(quizCtx.lesson.id, quizCtx.unitIdx, 'quiz');
+      answered = true;
+      st.answered++;
+      quizStat.a++; if (ok) { quizStat.c++; st.correct++; }
+      store.set('evp_quiz', quizStat);
+      if (st.unitIdx != null && st.lesson) setUnitStep(st.lesson.id, st.unitIdx, 'quiz');
+      const bar = document.querySelector('#quiz-box .pick-progress > div');
+      if (bar) bar.style.width = quizProgress(st.answered, total) + '%';
     }
     if (!ok) document.querySelectorAll('#quiz-box .choice[data-gl]').forEach(x => {
       if (decodeURIComponent(x.dataset.gl) === q.gl) x.classList.add('correct');
     });
   });
-  $('quiz-next').onclick = () => renderQuiz(lesson, unitIdx);
+  $('quiz-next').onclick = () => {
+    if (st.idx + 1 >= st.set.length) renderQuizResult();
+    else { st.idx++; renderQuizQuestion(); }
+  };
+}
+function renderQuizResult() {
+  const st = quizState;
+  if (!st) return;
+  const total = st.set.length;
+  $('quiz-box').innerHTML =
+    `<div class="pick-progress"><div style="width:100%"></div></div>` +
+    `<div class="quiz-q" style="text-align:center"><div class="ask">結果</div>` +
+    `<div class="word" style="font-size:24px">${total}問中 ${st.correct}問正解</div>` +
+    `<button class="quiz-next" id="quiz-retry">もう一度</button>` +
+    `<button class="quiz-next" id="quiz-finish" style="background:#fff;color:#22252a;border:1px solid #d5d5e4">終わる</button></div>`;
+  $('quiz-retry').onclick = () => renderQuiz(st.lesson, st.unitIdx);
+  $('quiz-finish').onclick = () => renderQuizHome(st.lesson, st.unitIdx);
+}
+function renderQuizHome(lesson, unitIdx) {
+  quizState = null;
+  $('quiz-box').innerHTML =
+    `<div class="quiz-q" style="text-align:center"><div class="word" style="font-size:22px">クイズ</div>` +
+    `<div class="ex">${unitIdx != null ? 'このユニットの単語から出題されます。' : lesson ? 'このレッスンの単語から出題されます。' : '保存した単語がある場合は、その単語から出題されます。'}</div>` +
+    `<button class="quiz-next" id="quiz-start">はじめる</button></div>`;
+  $('quiz-start').onclick = () => renderQuiz(lesson, unitIdx);
 }
 
 function onYouTubeIframeAPIReady() {
