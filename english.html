@@ -415,7 +415,11 @@ function openLesson(lesson) {
   $('top-head').classList.add('hidden'); $('top-tabs').classList.add('hidden'); $('rights-note').classList.add('hidden');
   $('view-player').classList.remove('hidden');
   $('p-title').textContent = lesson.title;
+  $('p-note').textContent = lesson.mainLang === 'ja'
+    ? 'この動画の英語字幕は一部のみのため、途中から英語が表示されません。'
+    : 'この動画の日本語字幕は一部のみのため、途中から日本語が表示されません。';
   $('p-note').classList.toggle('hidden', !lesson.jaPartial);
+  $('btn-jamode').classList.toggle('hidden', lesson.mainLang === 'ja');
   hideWordPop();
   renderLines();
   const start = () => player.loadVideoById({ videoId: lesson.videoId, startSeconds: lesson.startAt });
@@ -433,12 +437,20 @@ $('btn-close-player').onclick = () => {
 };
 
 function renderLines() {
+  const isJa = current.mainLang === 'ja';
   $('lines').innerHTML = current.lines.map((ln, i) => {
-    const words = lineWords(ln).map((m, wi) =>
-      `<span class="w${m.kw ? ' kw' : ''}" data-w="${wi}" data-line="${i}">${esc(m.w)}</span>`).join(' ');
+    let mainHtml, subText;
+    if (isJa) {
+      mainHtml = esc(ln.ja || '');
+      subText = ln.en || '';
+    } else {
+      mainHtml = lineWords(ln).map((m, wi) =>
+        `<span class="w${m.kw ? ' kw' : ''}" data-w="${wi}" data-line="${i}">${esc(m.w)}</span>`).join(' ');
+      subText = jaOf(ln);
+    }
     return `<div class="line" id="line-${i}"><div class="ts">${fmt(ln.start)}</div>` +
-      `<div class="en">${subMode === 'off' ? '' : words}</div>` +
-      (subMode === 'both' ? `<div class="ja">${esc(jaOf(ln))}</div>` : '') +
+      `<div class="en">${subMode === 'off' ? '' : mainHtml}</div>` +
+      (subMode === 'both' ? `<div class="ja">${esc(subText)}</div>` : '') +
       `<button class="bm ${isSaved(current.id, i) ? 'saved' : ''}" data-i="${i}">🔖</button></div>`;
   }).join('');
   document.querySelectorAll('#lines .line').forEach(el => {
@@ -562,7 +574,7 @@ function renderSaved() {
     : '<div class="empty">まだありません。レッスンの「単語」から追加できます。</div>';
   html += '<div class="unit-label" style="text-align:left;margin-top:18px">保存したフレーズ</div>';
   html += phraseItems.length ? phraseItems.map(x =>
-    `<div class="saved-line"><div class="en">${esc(x.ln.en)}</div><div class="ja">${esc(jaOf(x.ln))}</div><div class="src">${esc(x.l.title)}</div></div>`).join('')
+    `<div class="saved-line"><div class="en">${esc(x.l.mainLang === 'ja' ? (x.ln.ja || '') : x.ln.en)}</div><div class="ja">${esc(x.l.mainLang === 'ja' ? (x.ln.en || '') : jaOf(x.ln))}</div><div class="src">${esc(x.l.title)}</div></div>`).join('')
     : '<div class="empty">まだありません。再生画面の字幕の 🔖 で保存できます。</div>';
   $('saved-list').innerHTML = html;
 }
