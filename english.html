@@ -597,7 +597,7 @@ function openLesson(lesson, unitIdx = null) {
   if (playerReady && player) start();
   else { const w = setInterval(() => { if (playerReady && player) { clearInterval(w); start(); } }, 300); }
   if (timer) clearInterval(timer);
-  timer = setInterval(tick, 100);
+  timer = setInterval(tick, 50);
   window.scrollTo(0, 0);
 }
 $('btn-close-player').onclick = () => {
@@ -778,6 +778,15 @@ function attachVoice(lineIdx, url) {
   slot.querySelector('button').onclick = e => { e.stopPropagation(); audio.play(); };
 }
 
+let timeAnchor = { raw: -1, ms: 0 };
+function smoothTime(raw, playing, rate) {
+  const now = performance.now();
+  if (!playing) { timeAnchor = { raw, ms: now }; return raw; }
+  if (raw !== timeAnchor.raw) { timeAnchor = { raw, ms: now }; return raw; }
+  const est = raw + ((now - timeAnchor.ms) / 1000) * rate;
+  return Math.min(est, raw + 0.8);
+}
+
 function tick() {
   if (!player || !player.getCurrentTime || !current) return;
   let t;
@@ -788,6 +797,9 @@ function tick() {
   try { playing = player.getPlayerState() === 1; } catch (e) {}
   if (playing && studyLast) studyPend += (nowMs - studyLast) / 1000;
   studyLast = nowMs;
+  let rateVal = 1;
+  try { rateVal = player.getPlaybackRate() || 1; } catch (e) { rateVal = RATES[rateIdx] || 1; }
+  t = smoothTime(t, playing, rateVal);
   if (studyPend >= 5) flushStudyTime();
   // record the study day only once playback actually starts
   if (playing && !studyDayMarked) { studyDayMarked = true; markStudyDay(); }
