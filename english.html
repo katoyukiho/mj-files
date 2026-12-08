@@ -947,16 +947,16 @@ function streakDays() {
 }
 function goalMin() { return store.get('evp_goal_min', 10); }
 function todaySec() { const t = store.get('evp_time', {}); return t[dayStr(new Date())] || 0; }
+function fmtStudy(sec) { return sec >= 60 ? Math.floor(sec / 60) + '分' : sec + '秒'; }
 function renderGoal() {
   const el = $('goal-card');
   if (!el) return;
   const g = goalMin(), sec = todaySec();
-  const doneMin = Math.floor(sec / 60);
-  const rem = Math.max(0, g - doneMin);
+  const rem = Math.max(0, Math.ceil((g * 60 - sec) / 60));
   const pct = Math.min(100, Math.round(sec / (g * 60) * 100));
   el.innerHTML = `<div class="g-title">今日の目標：${g}分${rem > 0 ? `（達成まで あと${rem}分）` : '（達成しました！）'}</div>` +
     `<div class="prog" style="height:8px"><div style="width:${pct}%"></div></div>` +
-    `<div class="g-sub">今日の学習：${doneMin}分 ・ 連続学習：${streakDays()}日</div>`;
+    `<div class="g-sub">今日の学習：${fmtStudy(sec)} ・ 連続学習：${streakDays()}日</div>`;
 }
 function renderRecord() {
   const studied = LESSONS.reduce((a, l) => a + ((prog[l.id] ?? -1) + 1), 0);
@@ -976,7 +976,7 @@ function renderRecord() {
     `<div class="stat"><div class="n">${myWords.length}</div><div class="l">保存した単語</div></div>` +
     `<div class="stat"><div class="n">${saved.length}</div><div class="l">保存したフレーズ</div></div>` +
     `<div class="stat"><div class="n">${quizStat.c}/${quizStat.a}</div><div class="l">クイズ正解／回答</div></div></div>` +
-    `<div class="unit-label" style="text-align:left">1日の目標（今日の学習時間：${Math.floor(todaySec() / 60)}分）</div>` +
+    `<div class="unit-label" style="text-align:left">1日の目標（今日の学習時間：${fmtStudy(todaySec())}）</div>` +
     `<div class="goal-btns">${[5, 10, 15, 20, 30].map(m => `<button data-g="${m}" class="${m === gm ? 'on' : ''}">${m}分</button>`).join('')}</div>` +
     LESSONS.map(l => {
       const p = Math.round(((prog[l.id] ?? -1) + 1) / l.lines.length * 100);
