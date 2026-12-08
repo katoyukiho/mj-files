@@ -135,6 +135,9 @@
   .result-card button:disabled { opacity: .62; cursor: wait; }
   .search-box button:disabled { opacity: .62; cursor: wait; }
   .chips { display: flex; gap: 6px; margin-bottom: 12px; }
+  .lang-row { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; flex-wrap: wrap; }
+  .lang-row .chips { margin-bottom: 0; }
+  .lang-label { font-size: 13px; font-weight: 700; color: #3c4048; }
   .chip { padding: 6px 13px; border: 1px solid #d5d5e4; background: #fff; border-radius: 999px; font-size: 13px; cursor: pointer; }
   .chip.active { background: #22252a; color: #fff; border-color: #22252a; }
   .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
@@ -247,6 +250,7 @@
       </div>
       <p class="app-note">ブラウザの種類やバージョンで、表示される言葉が少し違う場合があります。追加したアイコン側では、通常のブラウザで保存した単語や取り込んだレッスンが引き継がれない場合があります。使い始めに、どちらから開くかを決めておくのがおすすめです。</p>
     </details>
+    <div class="lang-row"><span class="lang-label">学ぶ言語</span><span class="chips" id="lang-chips"></span></div>
     <div class="search-box">
       <input id="search-input" type="text" placeholder="YouTubeで検索、または動画URLを貼り付け">
       <button id="btn-search">検索</button>
@@ -361,6 +365,19 @@ function jaOf(ln) {
 const RATES = [1, 0.75, 0.5, 1.25, 1.5];
 let rateIdx = 0;
 let channelFilter = 'すべて';
+const LEARN_LANGS = [['en', '英語'], ['es', 'スペイン語'], ['zh', '中国語'], ['ko', '韓国語'], ['ja', '日本語']];
+let learnLang = store.get('evp_learn_lang', 'en');
+if (!LEARN_LANGS.some(x => x[0] === learnLang)) learnLang = 'en';
+const langNameOf = code => (LEARN_LANGS.find(x => x[0] === code) || [])[1] || '';
+function renderLangChips() {
+  $('lang-chips').innerHTML = LEARN_LANGS.map(([c, n]) =>
+    `<button class="chip ${c === learnLang ? 'active' : ''}" data-l="${c}">${n}</button>`).join('');
+  document.querySelectorAll('#lang-chips .chip').forEach(b => b.onclick = () => {
+    learnLang = b.dataset.l;
+    store.set('evp_learn_lang', learnLang);
+    renderLangChips();
+  });
+}
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -532,7 +549,7 @@ function renderList() {
     return `<div class="lesson-card" data-i="${i}"><img src="https://i.ytimg.com/vi/${l.videoId}/hqdefault.jpg" alt="">` +
       (importedIds.has(l.videoId) ? `<button class="card-menu" data-m="${i}" aria-label="レッスンのメニュー">…</button>` : '') +
       `<div class="body"><div class="t">${l.title}</div>` +
-      `<div class="m">⏱ ${segLen(l)} ・ フレーズ ${l.lines.length} ・ 単語 ${wordCount(l)} ・ ${l.speaker}／${l.level}</div>` +
+      `<div class="m">⏱ ${segLen(l)} ・ フレーズ ${l.lines.length} ・ 単語 ${wordCount(l)} ・ ${l.speaker}／${l.level}${l.mainLang && l.mainLang !== 'en' ? ' ・ ' + langNameOf(l.mainLang) : ''}</div>` +
       (p > 0 ? `<div class="prog"><div style="width:${p}%"></div></div>` : '') +
       `</div></div>`;
   }).join('');
@@ -542,6 +559,7 @@ function renderList() {
     openLessonMenu(LESSONS[+b.dataset.m]);
   });
 }
+renderLangChips();
 renderChips();
 renderList();
 
@@ -850,7 +868,7 @@ function startRec(lineIdx) {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SR) {
       recog = new SR();
-      recog.lang = current && current.mainLang === 'ja' ? 'ja-JP' : 'en-US'; recog.interimResults = false;
+      recog.lang = ({ en: 'en-US', es: 'es-ES', zh: 'zh-CN', ko: 'ko-KR', ja: 'ja-JP' })[current ? current.mainLang : 'en'] || 'en-US'; recog.interimResults = false;
       recog.onresult = e => { recogText = e.results[0][0].transcript; };
       recog.onerror = () => {};
       recog.start();
@@ -1314,7 +1332,7 @@ async function importLesson(videoId, activeButton) {
   if (genCount() >= GEN_LIMIT) { setStatus('今月のレッスン作成は' + GEN_LIMIT + '本までです。来月またお試しください。'); return; }
   startGenerationProgress(activeButton || null);
   try {
-    const r = await fetch(API_BASE + '/lesson?videoId=' + encodeURIComponent(videoId));
+    const r = await fetch(API_BASE + '/lesson?videoId=' + encodeURIComponent(videoId) + '&lang=' + encodeURIComponent(learnLang));
     const data = await r.json();
     if (!r.ok || !data.lesson) {
       stopGenerationProgress();
@@ -1346,7 +1364,7 @@ async function doSearch() {
     const r = await fetch(API_BASE + '/search?q=' + encodeURIComponent(q));
     const data = await r.json();
     if (!r.ok || !data.results) { setStatus(data.error || '検索に失敗しました。'); return; }
-    setStatus(data.results.length ? '' : '見つかりませんでした。');
+    setStatus(data.results.length ? '' : '見つかりませんでした。チャンネル名だけでは見つからないことがあります。見たい動画をYouTubeで開いて、そのURLを貼ると取り込めます。');
     $('search-results').innerHTML = data.results.map(v =>
       `<div class="result-card"><img src="https://i.ytimg.com/vi/${v.videoId}/hqdefault.jpg" alt="">` +
       `<div><div class="t">${esc(v.title)}</div><div class="m">${esc(v.channel)}${v.duration ? ' ・ ' + esc(v.duration) : ''}</div></div>` +
