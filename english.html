@@ -621,7 +621,11 @@ function openLesson(lesson, unitIdx = null) {
   hideWordPop();
   renderLines();
   const startSec = unitIdx != null ? lesson.lines[unitIdx * UNIT_SIZE].start : lesson.startAt;
-  const start = () => player.loadVideoById({ videoId: lesson.videoId, startSeconds: startSec });
+  const start = () => {
+    player.loadVideoById({ videoId: lesson.videoId, startSeconds: startSec });
+    setTimeout(hidePlayerCaptions, 400);
+    setTimeout(hidePlayerCaptions, 1500);
+  };
   if (playerReady && player) start();
   else { const w = setInterval(() => { if (playerReady && player) { clearInterval(w); start(); } }, 300); }
   if (timer) clearInterval(timer);
@@ -1111,12 +1115,17 @@ function renderQuizHome(lesson, unitIdx) {
   $('quiz-start').onclick = () => renderQuiz(lesson, unitIdx);
 }
 
+function hidePlayerCaptions() {
+  if (!player) return;
+  try { player.unloadModule('captions'); } catch (e) {}
+  try { player.setOption('captions', 'track', {}); } catch (e) {}
+}
 function onYouTubeIframeAPIReady() {
   player = new YT.Player('player', {
     width: '100%', height: '100%',
-    playerVars: { rel: 0, playsinline: 1, controls: 0, modestbranding: 1 },
+    playerVars: { rel: 0, playsinline: 1, controls: 0, modestbranding: 1, cc_load_policy: 0 },
     events: {
-      onReady: () => { playerReady = true; },
+      onReady: () => { playerReady = true; hidePlayerCaptions(); },
       onStateChange: e => { $('btn-play').textContent = e.data === 1 ? '⏸' : '▶'; }
     }
   });
