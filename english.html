@@ -313,7 +313,32 @@ let repeatLine = false, shadowing = false, shadowWait = false, shadowTimer = nul
 let micStream = null, recOK = false, recorder = null, recog = null, recForLine = -1, recogText = '';
 let subMode = 'both'; // both | en | off
 let jaMode = localStorage.getItem('evp_ja_mode') || 'std'; // std | kansai
-function jaOf(ln) { return jaMode === 'kansai' ? (ln.jaKansai || ln.ja || '') : (ln.jaStd || ln.ja || ''); }
+function toKansaiFront(t) {
+  let s = t;
+  s = s.replace(/本当に/g, 'ほんまに').replace(/本当/g, 'ほんま');
+  s = s.replace(/とても/g, 'めっちゃ');
+  s = s.replace(/だから/g, 'やから');
+  s = s.replace(/だけど/g, 'やけど');
+  s = s.replace(/しない/g, 'せえへん');
+  s = s.replace(/じゃない/g, 'やない');
+  s = s.replace(/てしまった/g, 'てもうた').replace(/でしまった/g, 'でもうた');
+  s = s.replace(/てしまう/g, 'てもう').replace(/でしまう/g, 'でもう');
+  s = s.replace(/なんだ([。！])/g, 'やねん$1');
+  s = s.replace(/だよ([。！？])/g, 'やで$1');
+  const keep = ['危ない', '少ない', '切ない', '情けない', '仕方ない', 'しょうがない', '申し訳ない', 'もったいない', 'くだらない'];
+  const ph = i => String.fromCharCode(2) + i + String.fromCharCode(3);
+  keep.forEach((w, i) => { s = s.split(w).join(ph(i)); });
+  s = s.replace(/([ぁ-ん])ない/g, '$1へん');
+  keep.forEach((w, i) => { s = s.split(ph(i)).join(w); });
+  s = s.replace(/いい([。！？、]|$)/g, 'ええ$1');
+  s = s.replace(/だ([。！？])/g, 'や$1');
+  if (s.length <= 10) s = s.replace(/ありがとう/g, 'おおきに');
+  return s;
+}
+function jaOf(ln) {
+  if (jaMode === 'kansai') return ln.jaKansai || toKansaiFront(ln.jaStd || ln.ja || '');
+  return ln.jaStd || ln.ja || '';
+}
 const RATES = [1, 0.75, 0.5, 1.25, 1.5];
 let rateIdx = 0;
 let channelFilter = 'すべて';
