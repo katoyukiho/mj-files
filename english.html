@@ -5957,6 +5957,11 @@ function jaOf(ln) {
   if (jaMode === 'kansai') return ln.jaKansai || toKansaiFront(ln.jaStd || ln.ja || '');
   return ln.jaStd || ln.ja || '';
 }
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } },
+  set(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
+};
 const RATES = [1, 0.75, 0.5, 1.25, 1.5];
 let rateIdx = 0;
 let channelFilter = 'すべて';
@@ -5974,11 +5979,6 @@ function renderLangChips() {
   });
 }
 
-const $ = id => document.getElementById(id);
-const store = {
-  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } },
-  set(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
-};
 let saved = store.get('evp_saved', []);
 let myWords = store.get('evp_words', []);
 let prog = store.get('evp_prog', {});
