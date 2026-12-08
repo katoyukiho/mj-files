@@ -97,11 +97,23 @@
   .search-box input { flex: 1; padding: 12px 14px; border: 1px solid #d5d5e4; border-radius: 12px; font-size: 15px; background: #fff; }
   .search-box button { padding: 12px 18px; border: none; border-radius: 12px; background: #6257e8; color: #fff; font-weight: 700; font-size: 15px; cursor: pointer; }
   .search-status { font-size: 13px; color: #7c7c8e; margin-bottom: 10px; min-height: 16px; }
+  .gen-progress { background: #fff; border: 1px solid #dcd9ff; border-radius: 14px; padding: 13px 14px; box-shadow: 0 4px 16px rgba(98,87,232,.10); }
+  .gen-head { display: flex; align-items: center; gap: 9px; color: #22252a; font-size: 14px; }
+  .gen-stage { font-weight: 700; }
+  .gen-percent { margin-left: auto; color: #6257e8; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .spinner, .btn-spinner { width: 20px; height: 20px; border-radius: 50%; border: 3px solid #ddd9ff; border-top-color: #6257e8; animation: gen-spin .8s linear infinite; flex: none; }
+  .btn-spinner { width: 13px; height: 13px; border-width: 2px; border-color: rgba(255,255,255,.45); border-top-color: #fff; display: inline-block; vertical-align: -2px; margin-right: 5px; }
+  @keyframes gen-spin { to { transform: rotate(360deg); } }
+  .gen-bar { height: 8px; background: #eeeeF6; border-radius: 999px; overflow: hidden; margin-top: 11px; }
+  .gen-bar span { display: block; height: 100%; width: 0; background: #6257e8; border-radius: 999px; transition: width .35s ease; }
+  .gen-note { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; font-size: 12px; color: #7c7c8e; }
   .result-card { display: flex; gap: 10px; background: #fff; border: 1px solid #e4e4ef; border-radius: 12px; padding: 10px; margin-bottom: 10px; align-items: center; }
   .result-card img { width: 110px; border-radius: 8px; flex: none; }
   .result-card .t { font-weight: 700; font-size: 14px; }
   .result-card .m { font-size: 12px; color: #7c7c8e; margin-top: 2px; }
-  .result-card button { margin-left: auto; flex: none; padding: 9px 13px; border: none; border-radius: 999px; background: #6257e8; font-weight: 700; font-size: 13px; cursor: pointer; }
+  .result-card button { margin-left: auto; flex: none; padding: 9px 13px; border: none; border-radius: 999px; background: #6257e8; color: #fff; font-weight: 700; font-size: 13px; cursor: pointer; }
+  .result-card button:disabled { opacity: .62; cursor: wait; }
+  .search-box button:disabled { opacity: .62; cursor: wait; }
   .chips { display: flex; gap: 6px; margin-bottom: 12px; }
   .chip { padding: 6px 13px; border: 1px solid #d5d5e4; background: #fff; border-radius: 999px; font-size: 13px; cursor: pointer; }
   .chip.active { background: #22252a; color: #fff; border-color: #22252a; }
@@ -1032,25 +1044,95 @@ function extractVideoId(s) {
   return null;
 }
 function setStatus(msg) { $('search-status').textContent = msg || ''; }
+let generationInProgress = false;
+let genProgressTimer = null;
+let genStartedAt = 0;
+function generationStage(elapsed) {
+  if (elapsed < 10) return '字幕を取得しています';
+  if (elapsed < 30) return '字幕を翻訳しています';
+  if (elapsed < 50) return '重要フレーズを整理しています';
+  return 'レッスンを仕上げています';
+}
+function generationPercent(elapsed) {
+  return Math.min(90, Math.max(3, Math.floor(90 * (1 - Math.exp(-elapsed / 32)))));
+}
+function renderGenerationProgress() {
+  const box = $('search-status');
+  if (!box) return;
+  const elapsed = Math.max(0, (Date.now() - genStartedAt) / 1000);
+  const percent = generationPercent(elapsed);
+  box.innerHTML =
+    '<div class="gen-progress" role="status" aria-live="polite">' +
+    '<div class="gen-head"><span class="spinner" aria-hidden="true"></span>' +
+    '<span class="gen-stage">' + generationStage(elapsed) + '</span>' +
+    '<span class="gen-percent">' + percent + '%</span></div>' +
+    '<div class="gen-bar"><span style="width:' + percent + '%"></span></div>' +
+    '<div class="gen-note"><span>進捗は目安です。画面を閉じずにお待ちください。</span><span>' + Math.floor(elapsed) + '秒</span></div></div>';
+}
+function setGenerationControls(activeButton) {
+  document.querySelectorAll('#search-results button[data-v]').forEach(b => {
+    b.disabled = generationInProgress;
+    if (generationInProgress && b === activeButton) b.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>生成中…';
+    else if (generationInProgress) b.textContent = '生成中…';
+    else b.textContent = 'レッスンを作る';
+  });
+  $('btn-search').disabled = generationInProgress;
+  $('btn-search').textContent = generationInProgress ? '生成中…' : '検索';
+}
+function startGenerationProgress(activeButton) {
+  generationInProgress = true;
+  genStartedAt = Date.now();
+  setGenerationControls(activeButton);
+  renderGenerationProgress();
+  if (genProgressTimer) clearInterval(genProgressTimer);
+  genProgressTimer = setInterval(renderGenerationProgress, 250);
+}
+function stopGenerationProgress() {
+  if (genProgressTimer) clearInterval(genProgressTimer);
+  genProgressTimer = null;
+  generationInProgress = false;
+  setGenerationControls(null);
+}
+function completeGenerationProgress() {
+  if (genProgressTimer) clearInterval(genProgressTimer);
+  genProgressTimer = null;
+  const box = $('search-status');
+  if (box) {
+    box.innerHTML =
+      '<div class="gen-progress" role="status" aria-live="polite">' +
+      '<div class="gen-head"><span class="gen-stage">レッスンができました</span>' +
+      '<span class="gen-percent">100%</span></div>' +
+      '<div class="gen-bar"><span style="width:100%"></span></div></div>';
+  }
+}
 const GEN_LIMIT = 30;
 function genKey() { return 'evp_gen_' + new Date().toISOString().slice(0, 7); }
 function genCount() { return store.get(genKey(), 0); }
-async function importLesson(videoId) {
+async function importLesson(videoId, activeButton) {
+  if (generationInProgress) return;
   const existing = LESSONS.find(l => l.videoId === videoId);
   if (existing) { setStatus(''); openDetail(existing); return; }
   if (genCount() >= GEN_LIMIT) { setStatus('今月のレッスン作成は' + GEN_LIMIT + '本までです。来月またお試しください。'); return; }
-  setStatus('字幕を取得してレッスンを生成しています。1分ほどかかります…');
+  startGenerationProgress(activeButton || null);
   try {
     const r = await fetch(API_BASE + '/lesson?videoId=' + encodeURIComponent(videoId));
     const data = await r.json();
-    if (!r.ok || !data.lesson) { setStatus(data.error || 'レッスンを作れませんでした。'); return; }
+    if (!r.ok || !data.lesson) {
+      stopGenerationProgress();
+      setStatus(data.error || 'レッスンを作れませんでした。');
+      return;
+    }
     LESSONS.push(data.lesson);
     persistImported(data.lesson);
     if (!data.cached) store.set(genKey(), genCount() + 1);
     renderChips(); renderList();
+    completeGenerationProgress();
+    await new Promise(resolve => setTimeout(resolve, 500));
+    stopGenerationProgress();
     setStatus('');
     openDetail(data.lesson);
   } catch (e) {
+    stopGenerationProgress();
     setStatus('通信に失敗しました。少し待ってからもう一度お試しください。');
   }
 }
@@ -1070,7 +1152,7 @@ async function doSearch() {
       `<div class="result-card"><img src="https://i.ytimg.com/vi/${v.videoId}/hqdefault.jpg" alt="">` +
       `<div><div class="t">${esc(v.title)}</div><div class="m">${esc(v.channel)}${v.duration ? ' ・ ' + esc(v.duration) : ''}</div></div>` +
       `<button data-v="${v.videoId}">レッスンを作る</button></div>`).join('');
-    document.querySelectorAll('#search-results button[data-v]').forEach(b => b.onclick = () => importLesson(b.dataset.v));
+    document.querySelectorAll('#search-results button[data-v]').forEach(b => b.onclick = () => importLesson(b.dataset.v, b));
   } catch (e) {
     setStatus('通信に失敗しました。少し待ってからもう一度お試しください。');
   }
