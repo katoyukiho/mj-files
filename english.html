@@ -451,8 +451,8 @@ function renderLines() {
   $('lines').innerHTML = current.lines.map((ln, i) => {
     let mainHtml, subText;
     if (isJa) {
-      mainHtml = esc(ln.ja || '');
-      subText = ln.en || '';
+      mainHtml = esc(ln.en || '');
+      subText = ln.ja || '';
     } else {
       mainHtml = lineWords(ln).map((m, wi) =>
         `<span class="w${m.kw ? ' kw' : ''}" data-w="${wi}" data-line="${i}">${esc(m.w)}</span>`).join(' ');
@@ -697,7 +697,7 @@ function renderSaved() {
     : '<div class="empty">まだありません。レッスンの「単語」から追加できます。</div>';
   html += '<div class="unit-label" style="text-align:left;margin-top:18px">保存したフレーズ</div>';
   html += phraseItems.length ? phraseItems.map(x =>
-    `<div class="saved-line"><div class="en">${esc(x.l.mainLang === 'ja' ? (x.ln.ja || '') : x.ln.en)}</div><div class="ja">${esc(x.l.mainLang === 'ja' ? (x.ln.en || '') : jaOf(x.ln))}</div><div class="src">${esc(x.l.title)}</div></div>`).join('')
+    `<div class="saved-line"><div class="en">${esc(x.ln.en || '')}</div><div class="ja">${esc(x.l.mainLang === 'ja' ? (x.ln.ja || '') : jaOf(x.ln))}</div><div class="src">${esc(x.l.title)}</div></div>`).join('')
     : '<div class="empty">まだありません。再生画面の字幕の 🔖 で保存できます。</div>';
   $('saved-list').innerHTML = html;
 }
