@@ -655,7 +655,7 @@ async function importLesson(videoId) {
   const existing = LESSONS.find(l => l.videoId === videoId);
   if (existing) { setStatus(''); openDetail(existing); return; }
   if (genCount() >= GEN_LIMIT) { setStatus('今月のレッスン作成は' + GEN_LIMIT + '本までです。来月またお試しください。'); return; }
-  setStatus('字幕を取得してレッスンを生成しています。30秒ほどかかります…');
+  setStatus('字幕を取得してレッスンを生成しています。1分ほどかかります…');
   try {
     const r = await fetch(API_BASE + '/lesson?videoId=' + encodeURIComponent(videoId));
     const data = await r.json();
