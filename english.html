@@ -3,6 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#6257e8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="動画で英語">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <title>動画で英語</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -146,6 +154,17 @@
   .choice.wrong { background: #fdeaea; border-color: #e06666; }
   .quiz-next { display: block; width: 100%; padding: 13px; border: none; border-radius: 12px; background: #22252a; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 4px; }
 
+  /* app install guide */
+  .app-guide { background: #fff; border: 1px solid #e4e4ef; border-radius: 14px; padding: 13px 14px; margin-bottom: 14px; }
+  .app-guide summary { cursor: pointer; font-weight: 700; font-size: 14.5px; list-style: none; }
+  .app-guide summary::-webkit-details-marker { display: none; }
+  .app-guide summary::after { content: "開く"; float: right; color: #6257e8; font-size: 12.5px; }
+  .app-guide[open] summary::after { content: "閉じる"; }
+  .app-guide .app-method { border-top: 1px solid #eeeef6; padding-top: 10px; margin-top: 10px; }
+  .app-guide h3 { font-size: 14px; margin-bottom: 4px; }
+  .app-guide ol { padding-left: 20px; font-size: 13.5px; color: #44454f; }
+  .app-guide .app-note { font-size: 12.5px; color: #7c7c8e; margin-top: 10px; }
+
   /* goal card (home) */
   .goal-card { background: #fff; border: 1px solid #e4e4ef; border-radius: 14px; padding: 14px; margin-bottom: 14px; }
   .goal-card .g-title { font-weight: 700; font-size: 15px; margin-bottom: 8px; }
@@ -188,6 +207,34 @@
 
   <section id="view-list">
     <div class="goal-card" id="goal-card"></div>
+    <details class="app-guide" id="app-guide">
+      <summary>アプリのように使う（ホーム画面・デスクトップに追加）</summary>
+      <div class="app-method">
+        <h3>iPhone / iPad（Safari）</h3>
+        <ol>
+          <li>このページをSafariで開きます。</li>
+          <li>画面下部（iPadでは上部）の共有ボタンを押します。</li>
+          <li>「ホーム画面に追加」を選び、「追加」を押します。</li>
+        </ol>
+      </div>
+      <div class="app-method">
+        <h3>Android（Chrome）</h3>
+        <ol>
+          <li>このページをChromeで開きます。</li>
+          <li>右上のメニューを押します。</li>
+          <li>「アプリをインストール」または「ホーム画面に追加」を選び、表示に沿って追加します。</li>
+        </ol>
+      </div>
+      <div class="app-method">
+        <h3>パソコン（Chrome / Edge）</h3>
+        <ol>
+          <li>このページをChromeまたはEdgeで開きます。</li>
+          <li>アドレスバーの右側にインストールのアイコンが出ている場合は、それを押して「インストール」を選びます。</li>
+          <li>アイコンが出ていない場合は、ブラウザのメニューから「アプリとしてインストール」または「ショートカットを作成」を選びます。</li>
+        </ol>
+      </div>
+      <p class="app-note">ブラウザの種類やバージョンで、表示される言葉が少し違う場合があります。追加したアイコン側では、通常のブラウザで保存した単語や取り込んだレッスンが引き継がれない場合があります。使い始めに、どちらから開くかを決めておくのがおすすめです。</p>
+    </details>
     <div class="search-box">
       <input id="search-input" type="text" placeholder="YouTubeで検索、または動画URLを貼り付け">
       <button id="btn-search">検索</button>
@@ -1159,6 +1206,13 @@ async function doSearch() {
 }
 $('btn-search').onclick = doSearch;
 $('search-input').addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+
+/* ---------- app install support ---------- */
+if ('serviceWorker' in navigator) {
+  const registerServiceWorker = () => navigator.serviceWorker.register('./sw.js').catch(() => {});
+  if (document.readyState === 'complete') registerServiceWorker();
+  else window.addEventListener('load', registerServiceWorker);
+}
 
 </script>
 </body>
