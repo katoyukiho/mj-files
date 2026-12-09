@@ -84,6 +84,26 @@
   .celebrate-big { font-size: 21px; font-weight: 800; color: #6257e8; margin-bottom: 8px; }
   .celebrate-sub { font-size: 14.5px; color: #44454f; margin-bottom: 20px; }
   .celebrate-card button { background: #6257e8; color: #fff; border: none; font-weight: 700; font-size: 15px; padding: 11px 34px; border-radius: 999px; cursor: pointer; }
+  .tut { position: fixed; inset: 0; background: rgba(23,23,31,.72); display: flex; align-items: center; justify-content: center; z-index: 210; padding: 20px; }
+  .tut.hidden { display: none; }
+  .tut-card { background: #fff; border-radius: 18px; padding: 26px 24px 20px; max-width: 360px; width: 100%; }
+  .tut-step { display: none; }
+  .tut-step.on { display: block; }
+  .tut-title { font-size: 18px; font-weight: 800; color: #33333f; margin-bottom: 10px; }
+  .tut-body { font-size: 14.5px; color: #44454f; line-height: 1.75; margin-bottom: 6px; }
+  .tut-body .org { color: #ff7a00; font-weight: 800; }
+  .tut-body .mint { color: #2ec4b6; font-weight: 700; }
+  .tut-dots { display: flex; gap: 6px; justify-content: center; margin: 16px 0 14px; }
+  .tut-dots span { width: 8px; height: 8px; border-radius: 50%; background: #d9d9e4; }
+  .tut-dots span.on { background: #6257e8; }
+  .tut-btns { display: flex; align-items: center; gap: 10px; }
+  .tut-skip { background: none; border: none; color: #7c7c8e; font-size: 13.5px; cursor: pointer; padding: 8px 4px; }
+  .tut-nav { margin-left: auto; display: flex; gap: 8px; }
+  .tut-nav button { border-radius: 999px; font-size: 14.5px; font-weight: 700; padding: 10px 20px; cursor: pointer; }
+  .tut-prev { background: #fff; border: 1.5px solid #d9d9e4; color: #44454f; }
+  .tut-next { background: #6257e8; border: none; color: #fff; }
+  .tut-open { background: #fff; border: 1.5px solid #6257e8; color: #6257e8; font-weight: 700; font-size: 13px; padding: 6px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+  header.top .head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
   .player-sticky { position: sticky; top: 0; z-index: 20; background: #17171f; }
   .player-wrap { position: relative; width: 100%; padding-top: 56.25%; background: #000; }
   .player-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -230,7 +250,10 @@
 </head>
 <body>
 <header class="top" id="top-head">
-  <h1>動画で英語</h1>
+  <div class="head-row">
+    <h1>動画で英語</h1>
+    <button class="tut-open" id="btn-tutorial">使い方</button>
+  </div>
   <p>YouTube埋め込み＋日英字幕で学ぶ英語学習サービスです。字幕と翻訳は自動生成のため、誤りを含む場合があります</p>
 </header>
 <main>
@@ -347,6 +370,34 @@
       <div class="celebrate-big">今日の目標を達成しました</div>
       <div class="celebrate-sub" id="celebrate-sub"></div>
       <button id="btn-celebrate-close">閉じる</button>
+    </div>
+  </div>
+  <div id="tutorial" class="tut hidden">
+    <div class="tut-card">
+      <div class="tut-step on">
+        <div class="tut-title">動画がそのままレッスンになります</div>
+        <div class="tut-body">おすすめ動画、サービス内の検索、YouTubeのURL貼り付けで、字幕のある動画をレッスンにできます。まず一覧から1本開いてみてください。</div>
+      </div>
+      <div class="tut-step">
+        <div class="tut-title">字幕の見方</div>
+        <div class="tut-body"><span class="org">オレンジの太字</span>は今話している単語、<span class="mint">水色</span>は覚えると役立つ重要フレーズです。字幕の行をタップすると、その場所から再生できます。</div>
+      </div>
+      <div class="tut-step">
+        <div class="tut-title">単語をタップ</div>
+        <div class="tut-body">単語をタップすると意味と発音が分かります。気になった単語やフレーズは保存して、あとから保存リストで見直せます。</div>
+      </div>
+      <div class="tut-step">
+        <div class="tut-title">ユニット学習と1日の目標</div>
+        <div class="tut-body">レッスンは15行ごとのユニットに分かれていて、単語→視聴→クイズの順に進められます。1日の目標を決めると、学習の記録が残ります。</div>
+      </div>
+      <div class="tut-dots" id="tut-dots"><span class="on"></span><span></span><span></span><span></span></div>
+      <div class="tut-btns">
+        <button class="tut-skip" id="tut-skip">スキップ</button>
+        <div class="tut-nav">
+          <button class="tut-prev" id="tut-prev" style="visibility:hidden">もどる</button>
+          <button class="tut-next" id="tut-next">次へ</button>
+        </div>
+      </div>
     </div>
   </div>
   <div id="sheet-wrap" class="sheet-wrap hidden">
@@ -6381,6 +6432,23 @@ function flushStudyTime() {
   }
 }
 $('btn-celebrate-close').onclick = () => $('celebrate').classList.add('hidden');
+// Tutorial: shown once on first launch, and re-openable anytime from
+// the header's 使い方 button.
+let tutIdx = 0;
+function tutShow(i) {
+  tutIdx = Math.max(0, Math.min(3, i));
+  document.querySelectorAll('#tutorial .tut-step').forEach((el, k) => el.classList.toggle('on', k === tutIdx));
+  document.querySelectorAll('#tut-dots span').forEach((el, k) => el.classList.toggle('on', k === tutIdx));
+  $('tut-prev').style.visibility = tutIdx === 0 ? 'hidden' : 'visible';
+  $('tut-next').textContent = tutIdx === 3 ? 'はじめる' : '次へ';
+}
+function openTutorial() { tutShow(0); $('tutorial').classList.remove('hidden'); }
+function closeTutorial() { $('tutorial').classList.add('hidden'); store.set('evp_tut_seen', 1); }
+$('btn-tutorial').onclick = openTutorial;
+$('tut-skip').onclick = closeTutorial;
+$('tut-prev').onclick = () => tutShow(tutIdx - 1);
+$('tut-next').onclick = () => { if (tutIdx >= 3) closeTutorial(); else tutShow(tutIdx + 1); };
+if (!store.get('evp_tut_seen', 0)) openTutorial();
 const editKeyOf = lesson => lesson.id + '|' + (lesson.mainLang || '');
 function applyEdits(lesson) {
   const all = store.get('evp_edits', {});
