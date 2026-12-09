@@ -105,6 +105,7 @@
   .tut-open { background: #fff; border: 1.5px solid #6257e8; color: #6257e8; font-weight: 700; font-size: 13px; padding: 6px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
   .trial-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
   .trial-badge { background: #ffcf3f; color: #22252a; font-weight: 800; font-size: 14.5px; padding: 7px 16px; border-radius: 999px; white-space: nowrap; box-shadow: 0 3px 0 #d9a90f; letter-spacing: .04em; }
+  .member-badge { background: #2ec4b6; color: #fff; font-weight: 800; font-size: 14.5px; padding: 7px 16px; border-radius: 999px; white-space: nowrap; box-shadow: 0 3px 0 #1d9484; letter-spacing: .04em; }
   .trial-left { font-size: 13.5px; font-weight: 600; color: #55556a; }
   .apply-big { display: block; margin-top: 12px; background: #6257e8; color: #fff; font-weight: 800; font-size: 18.5px; letter-spacing: .03em; text-align: center; padding: 16px 20px; border-radius: 999px; text-decoration: none; box-shadow: 0 6px 0 #453bb0; }
   .apply-big:active { transform: translateY(4px); box-shadow: 0 2px 0 #453bb0; }
@@ -260,8 +261,14 @@
     <button class="tut-open" id="btn-tutorial">使い方</button>
   </div>
   <p>YouTube埋め込み＋日英字幕で学ぶ英語学習サービスです。字幕と翻訳は自動生成のため、誤りを含む場合があります</p>
+  <div id="trial-ui">
   <div class="trial-row"><span class="trial-badge">お試し版</span><span class="trial-left" id="trial-left"></span></div>
     <a class="apply-big" href="https://docs.google.com/forms/d/e/1FAIpQLScBzVjJSZiZQJ0l93kfxNZaaLVUh2gOb6bWGU3yHiz8i3dkLg/viewform" target="_blank" rel="noopener">先行募集に申し込む</a>
+  </div>
+  <div id="member-ui" style="display:none">
+  <div class="trial-row"><span class="member-badge">会員プラン</span><span class="trial-left">今月あと10本作れます（1月9日まで）</span></div>
+    <a class="apply-big" href="#" id="member-portal">プランを管理する（解約・カード変更）</a>
+  </div>
 </header>
 <main>
   <div class="tabs" id="top-tabs">
@@ -1429,11 +1436,20 @@ function genKey() { return 'evp_gen_trial'; }
 function genCount() { return store.get(genKey(), 0); }
 function renderTrialLeft() { const el = $('trial-left'); if (el) el.textContent = '新規レッスンの作成はあと' + Math.max(0, GEN_LIMIT - genCount()) + '本まで'; }
 renderTrialLeft();
+// Member-version preview (?view=member): swaps the trial header for the
+// member header and lifts the trial creation cap. Preview only — real
+// membership is enforced server-side once billing is wired up.
+const IS_MEMBER_PREVIEW = new URLSearchParams(location.search).get('view') === 'member';
+if (IS_MEMBER_PREVIEW) {
+  const t = $('trial-ui'); if (t) t.style.display = 'none';
+  const m = $('member-ui'); if (m) m.style.display = 'block';
+  const p = $('member-portal'); if (p) p.addEventListener('click', e => { e.preventDefault(); alert('プレビューです。本番ではここから解約やカード変更の画面が開きます。'); });
+}
 async function importLesson(videoId, activeButton, knownTitle) {
   if (generationInProgress) return;
   const existing = LESSONS.find(l => l.videoId === videoId);
   if (existing) { setStatus(''); openDetail(existing); return; }
-  if (genCount() >= GEN_LIMIT) { setStatus('無料で試せるレッスン作成は' + GEN_LIMIT + '本までです。先行募集にお申し込みいただくと、開始後に月10本まで作れるようになります。'); return; }
+  if (!IS_MEMBER_PREVIEW && genCount() >= GEN_LIMIT) { setStatus('無料で試せるレッスン作成は' + GEN_LIMIT + '本までです。先行募集にお申し込みいただくと、開始後に月10本まで作れるようになります。'); return; }
   startGenerationProgress(activeButton || null);
   // The player opens only after the lesson is fully built (user
   // decision 2026-12-09): no stub player, no mid-generation playback.
