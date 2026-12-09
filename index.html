@@ -100,6 +100,7 @@
   .line.current .ja { color: #a7adb9; }
   .line .en .kw { color: #2ec4b6; }
   .line .en .w.cur { color: #ff7a00; font-weight: 800; }
+  .lines-loading { padding: 30px 16px; text-align: center; color: #8d8d9e; font-size: 14px; }
   .line .bm { position: absolute; top: 8px; right: 10px; border: none; background: none; font-size: 19px; cursor: pointer; color: #596069; padding: 2px; }
   .line .bm.saved { color: #ffb020; }
   .line .ed { position: absolute; top: 12px; right: 46px; border: none; background: none; font-size: 14px; cursor: pointer; color: #9a9aad; padding: 2px; }
@@ -6031,7 +6032,10 @@ function renderPicks() {
       `<div class="result-card"><img src="https://i.ytimg.com/vi/${p.v}/hqdefault.jpg" alt="">` +
       `<div><div class="t">${esc(p.t)}</div><div class="m">${esc(p.c)}${p.d ? ' ・ ' + esc(p.d) : ''}</div></div>` +
       `<button data-v="${p.v}">レッスンを作る</button></div>`).join('');
-  box.querySelectorAll('button[data-v]').forEach(b => b.onclick = () => importLesson(b.dataset.v, b));
+  box.querySelectorAll('button[data-v]').forEach(b => b.onclick = () => {
+    const p = list.find(x => x.v === b.dataset.v);
+    importLesson(b.dataset.v, b, p ? p.t : null);
+  });
 }
 
 let saved = store.get('evp_saved', []);
@@ -6598,7 +6602,7 @@ function tick() {
   const seek = $('seek');
   seek.value = pct;
   seek.style.background = `linear-gradient(90deg, #6257e8 ${pct}%, #33333f ${pct}%)`;
-  if (t >= current.endAt) { player.pauseVideo(); return; }
+  if (current.endAt > 0 && t >= current.endAt) { player.pauseVideo(); return; }
   if (unitWatch != null) {
     const r = unitRanges(current)[unitWatch];
     if (r && t >= current.lines[r.to - 1].end) {
@@ -6940,20 +6944,28 @@ function completeGenerationProgress() {
       '<div class="gen-bar"><span style="width:100%"></span></div></div>';
   }
 }
-const GEN_LIMIT = 30;
+const GEN_LIMIT = 10;
 function genKey() { return 'evp_gen_' + new Date().toISOString().slice(0, 7); }
 function genCount() { return store.get(genKey(), 0); }
-async function importLesson(videoId, activeButton) {
+async function importLesson(videoId, activeButton, knownTitle) {
   if (generationInProgress) return;
   const existing = LESSONS.find(l => l.videoId === videoId);
   if (existing) { setStatus(''); openDetail(existing); return; }
   if (genCount() >= GEN_LIMIT) { setStatus('今月のレッスン作成は' + GEN_LIMIT + '本までです。来月またお試しください。'); return; }
   startGenerationProgress(activeButton || null);
+  // Open the player first so the video starts playing while the lesson
+  // is being built; the subtitle lines fill in when generation returns.
+  const stub = { id: 'pending-' + videoId, videoId, title: knownTitle || '読み込み中…', speaker: '', channel: '', mainLang: learnLang, jaPartial: false, startAt: 0, endAt: 0, lines: [] };
+  detailLesson = null;
+  openLesson(stub);
+  $('lines').innerHTML = '<div class="lines-loading">字幕を作っています…</div>';
+  const stillInPlayer = () => current === stub && !$('view-player').classList.contains('hidden');
   try {
     const r = await fetch(API_BASE + '/lesson?videoId=' + encodeURIComponent(videoId) + '&lang=' + encodeURIComponent(learnLang));
     const data = await r.json();
     if (!r.ok || !data.lesson) {
       stopGenerationProgress();
+      if (stillInPlayer()) $('btn-close-player').click();
       setStatus(data.error || 'レッスンを作れませんでした。');
       return;
     }
@@ -6965,9 +6977,11 @@ async function importLesson(videoId, activeButton) {
     await new Promise(resolve => setTimeout(resolve, 500));
     stopGenerationProgress();
     setStatus('');
-    openDetail(data.lesson);
+    detailLesson = data.lesson;
+    if (stillInPlayer()) openLesson(data.lesson); else openDetail(data.lesson);
   } catch (e) {
     stopGenerationProgress();
+    if (stillInPlayer()) $('btn-close-player').click();
     setStatus('通信に失敗しました。少し待ってからもう一度お試しください。');
   }
 }
@@ -6987,7 +7001,9 @@ async function doSearch() {
       `<div class="result-card"><img src="https://i.ytimg.com/vi/${v.videoId}/hqdefault.jpg" alt="">` +
       `<div><div class="t">${esc(v.title)}</div><div class="m">${esc(v.channel)}${v.duration ? ' ・ ' + esc(v.duration) : ''}</div></div>` +
       `<button data-v="${v.videoId}">レッスンを作る</button></div>`).join('');
-    document.querySelectorAll('#search-results button[data-v]').forEach(b => b.onclick = () => importLesson(b.dataset.v, b));
+    const titleMap = {};
+    data.results.forEach(v => { titleMap[v.videoId] = v.title; });
+    document.querySelectorAll('#search-results button[data-v]').forEach(b => b.onclick = () => importLesson(b.dataset.v, b, titleMap[b.dataset.v]));
   } catch (e) {
     setStatus('通信に失敗しました。少し待ってからもう一度お試しください。');
   }
