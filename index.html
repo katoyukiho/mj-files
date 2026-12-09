@@ -103,6 +103,9 @@
   .tut-prev { background: #fff; border: 1.5px solid #d9d9e4; color: #44454f; }
   .tut-next { background: #6257e8; border: none; color: #fff; }
   .tut-open { background: #fff; border: 1.5px solid #6257e8; color: #6257e8; font-weight: 700; font-size: 13px; padding: 6px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+  .trial-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .trial-badge { background: #2ec4b6; color: #123c37; font-weight: 800; font-size: 12px; padding: 3px 10px; border-radius: 999px; }
+  .trial-left { font-size: 12.5px; color: #7c7c8e; }
   header.top .head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
   .player-sticky { position: sticky; top: 0; z-index: 20; background: #17171f; }
   .player-wrap { position: relative; width: 100%; padding-top: 56.25%; background: #000; }
@@ -255,6 +258,7 @@
     <button class="tut-open" id="btn-tutorial">使い方</button>
   </div>
   <p>YouTube埋め込み＋日英字幕で学ぶ英語学習サービスです。字幕と翻訳は自動生成のため、誤りを含む場合があります</p>
+  <div class="trial-row"><span class="trial-badge">お試し版</span><span class="trial-left" id="trial-left"></span></div>
 </header>
 <main>
   <div class="tabs" id="top-tabs">
@@ -7015,6 +7019,8 @@ function completeGenerationProgress() {
 const GEN_LIMIT = 3;
 function genKey() { return 'evp_gen_trial'; }
 function genCount() { return store.get(genKey(), 0); }
+function renderTrialLeft() { const el = $('trial-left'); if (el) el.textContent = '新規レッスンの作成はあと' + Math.max(0, GEN_LIMIT - genCount()) + '本まで'; }
+renderTrialLeft();
 async function importLesson(videoId, activeButton, knownTitle) {
   if (generationInProgress) return;
   const existing = LESSONS.find(l => l.videoId === videoId);
@@ -7039,7 +7045,7 @@ async function importLesson(videoId, activeButton, knownTitle) {
     }
     LESSONS.push(data.lesson);
     persistImported(data.lesson);
-    if (!data.cached) store.set(genKey(), genCount() + 1);
+    if (!data.cached) { store.set(genKey(), genCount() + 1); renderTrialLeft(); }
     renderChips(); renderList();
     completeGenerationProgress();
     await new Promise(resolve => setTimeout(resolve, 500));
