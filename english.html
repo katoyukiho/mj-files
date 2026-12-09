@@ -314,7 +314,6 @@
     <div class="p-toggles">
       <button id="btn-repeat-line">この文をリピート</button>
       <button id="btn-submode">字幕：日英</button>
-      <button id="btn-jamode">日本語：ふつう</button>
       <button id="btn-focus">フォーカス</button>
     </div>
     <div class="focus-count hidden" id="focus-count"></div>
@@ -5961,35 +5960,7 @@ let player = null, playerReady = false, current = null, detailLesson = null;
 let curIdx = -1, curWord = -1, timer = null;
 let repeatLine = false;
 let subMode = 'both'; // both | en | off
-let jaMode = localStorage.getItem('evp_ja_mode') || 'std'; // std | kansai
-function toKansaiFront(t) {
-  let s = t;
-  s = s.replace(/本当に/g, 'ほんまに').replace(/本当/g, 'ほんま');
-  s = s.replace(/とても/g, 'めっちゃ');
-  s = s.replace(/だから/g, 'やから');
-  s = s.replace(/だけど/g, 'やけど');
-  s = s.replace(/しない/g, 'せえへん');
-  s = s.replace(/じゃない/g, 'やない');
-  s = s.replace(/てしまった/g, 'てもうた').replace(/でしまった/g, 'でもうた');
-  s = s.replace(/てしまう/g, 'てもう').replace(/でしまう/g, 'でもう');
-  s = s.replace(/なんだ([。！])/g, 'やねん$1');
-  s = s.replace(/だよ([。！？])/g, 'やで$1');
-  const keep = ['危ない', '少ない', '切ない', '情けない', '仕方ない', 'しょうがない', '申し訳ない', 'もったいない', 'くだらない', 'はない', 'ではない', 'のない', 'ないで', 'ないと', 'ないかも'];
-  const ph = i => String.fromCharCode(2) + i + String.fromCharCode(3);
-  keep.forEach((w, i) => { s = s.split(w).join(ph(i)); });
-  s = s.replace(/([ぁ-ん])ない/g, '$1へん');
-  keep.forEach((w, i) => { s = s.split(ph(i)).join(w); });
-  s = s.replace(/いい([。！？、]|$)/g, 'ええ$1');
-  s = s.replace(/でした([。！？]|$)/g, 'やった$1');
-  s = s.replace(/である([。！？]|$)/g, 'や$1');
-  s = s.replace(/ます([。！？]|$)/g, 'ますねん$1');
-  s = s.replace(/です([。！？]|$)/g, 'やねん$1');
-  s = s.replace(/だ([。！？])/g, 'や$1');
-  if (s.length <= 10) s = s.replace(/ありがとう/g, 'おおきに');
-  return s;
-}
 function jaOf(ln) {
-  if (jaMode === 'kansai') return ln.jaKansai || toKansaiFront(ln.jaStd || ln.ja || '');
   return ln.jaStd || ln.ja || '';
 }
 const $ = id => document.getElementById(id);
@@ -6480,7 +6451,6 @@ function openLesson(lesson, unitIdx = null) {
     ? 'この動画の英語字幕は一部のみのため、途中から英語が表示されません。'
     : 'この動画の日本語字幕は一部のみのため、途中から日本語が表示されません。';
   $('p-note').classList.toggle('hidden', !lesson.jaPartial);
-  $('btn-jamode').classList.toggle('hidden', lesson.mainLang === 'ja');
   applyFocus();
   hideWordPop();
   renderLines();
@@ -6602,7 +6572,7 @@ function smoothTime(raw, playing, rate) {
   if (!playing) { timeAnchor = { raw, ms: now }; return raw; }
   if (raw !== timeAnchor.raw) { timeAnchor = { raw, ms: now }; return raw; }
   const est = raw + ((now - timeAnchor.ms) / 1000) * rate;
-  return Math.min(est, raw + 0.35);
+  return Math.min(est, raw + 0.12);
 }
 
 function tick() {
@@ -6648,7 +6618,7 @@ function tick() {
     updateNow();
   }
   const metas = lineWords(current.lines[curIdx]);
-  const wordT = t + 0.25;
+  const wordT = t;
   let wi = -1;
   for (let j = 0; j < metas.length; j++) { if (wordT >= metas[j].at) wi = j; }
   if (wi !== curWord && wi >= 0) {
@@ -6700,13 +6670,6 @@ $('btn-repeat-line').onclick = e => { repeatLine = !repeatLine; e.target.classLi
 $('btn-submode').onclick = e => {
   subMode = subMode === 'both' ? 'en' : subMode === 'en' ? 'off' : 'both';
   e.target.textContent = '字幕：' + (subMode === 'both' ? '日英' : subMode === 'en' ? '英語のみ' : 'オフ');
-  renderLines(); curWord = -1; updateNow();
-};
-$('btn-jamode').textContent = '日本語：' + (jaMode === 'kansai' ? '関西弁' : 'ふつう');
-$('btn-jamode').onclick = e => {
-  jaMode = jaMode === 'kansai' ? 'std' : 'kansai';
-  localStorage.setItem('evp_ja_mode', jaMode);
-  e.target.textContent = '日本語：' + (jaMode === 'kansai' ? '関西弁' : 'ふつう');
   renderLines(); curWord = -1; updateNow();
 };
 let focusMode = store.get('evp_focus', false);
