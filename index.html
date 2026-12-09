@@ -125,7 +125,6 @@
   .line.current .ja { color: #a7adb9; }
   .line .en .kw { color: #2ec4b6; }
   .line .en .w.cur { color: #ff7a00; font-weight: 800; }
-  .lines-loading { padding: 30px 16px; text-align: center; color: #8d8d9e; font-size: 14px; }
   .line .bm { position: absolute; top: 8px; right: 10px; border: none; background: none; font-size: 19px; cursor: pointer; color: #596069; padding: 2px; }
   .line .bm.saved { color: #ffb020; }
   .line .ed { position: absolute; top: 12px; right: 46px; border: none; background: none; font-size: 14px; cursor: pointer; color: #9a9aad; padding: 2px; }
@@ -1436,19 +1435,13 @@ async function importLesson(videoId, activeButton, knownTitle) {
   if (existing) { setStatus(''); openDetail(existing); return; }
   if (genCount() >= GEN_LIMIT) { setStatus('無料で試せるレッスン作成は' + GEN_LIMIT + '本までです。先行募集にお申し込みいただくと、開始後に月10本まで作れるようになります。'); return; }
   startGenerationProgress(activeButton || null);
-  // Open the player first so the video starts playing while the lesson
-  // is being built; the subtitle lines fill in when generation returns.
-  const stub = { id: 'pending-' + videoId, videoId, title: knownTitle || '読み込み中…', speaker: '', channel: '', mainLang: learnLang, jaPartial: false, startAt: 0, endAt: 0, lines: [] };
-  detailLesson = null;
-  openLesson(stub);
-  $('lines').innerHTML = '<div class="lines-loading">字幕を作っています…</div>';
-  const stillInPlayer = () => current === stub && !$('view-player').classList.contains('hidden');
+  // The player opens only after the lesson is fully built (user
+  // decision 2026-12-09): no stub player, no mid-generation playback.
   try {
     const r = await fetch(API_BASE + '/lesson?videoId=' + encodeURIComponent(videoId) + '&lang=' + encodeURIComponent(learnLang));
     const data = await r.json();
     if (!r.ok || !data.lesson) {
       stopGenerationProgress();
-      if (stillInPlayer()) $('btn-close-player').click();
       setStatus(data.error || 'レッスンを作れませんでした。');
       return;
     }
@@ -1460,11 +1453,9 @@ async function importLesson(videoId, activeButton, knownTitle) {
     await new Promise(resolve => setTimeout(resolve, 500));
     stopGenerationProgress();
     setStatus('');
-    detailLesson = data.lesson;
-    if (stillInPlayer()) openLesson(data.lesson); else openDetail(data.lesson);
+    openDetail(data.lesson);
   } catch (e) {
     stopGenerationProgress();
-    if (stillInPlayer()) $('btn-close-player').click();
     setStatus('通信に失敗しました。少し待ってからもう一度お試しください。');
   }
 }
