@@ -6944,14 +6944,14 @@ function completeGenerationProgress() {
       '<div class="gen-bar"><span style="width:100%"></span></div></div>';
   }
 }
-const GEN_LIMIT = 10;
-function genKey() { return 'evp_gen_' + new Date().toISOString().slice(0, 7); }
+const GEN_LIMIT = 3;
+function genKey() { return 'evp_gen_trial'; }
 function genCount() { return store.get(genKey(), 0); }
 async function importLesson(videoId, activeButton, knownTitle) {
   if (generationInProgress) return;
   const existing = LESSONS.find(l => l.videoId === videoId);
   if (existing) { setStatus(''); openDetail(existing); return; }
-  if (genCount() >= GEN_LIMIT) { setStatus('今月のレッスン作成は' + GEN_LIMIT + '本までです。来月またお試しください。'); return; }
+  if (genCount() >= GEN_LIMIT) { setStatus('無料で試せるレッスン作成は' + GEN_LIMIT + '本までです。先行募集にお申し込みいただくと、開始後に月10本まで作れるようになります。'); return; }
   startGenerationProgress(activeButton || null);
   // Open the player first so the video starts playing while the lesson
   // is being built; the subtitle lines fill in when generation returns.
