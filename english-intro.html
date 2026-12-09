@@ -58,7 +58,8 @@
 
   /* mock */
   .mock { background: #17171f; border-radius: 16px; padding: 18px 16px; margin: 34px auto 0; max-width: 560px; text-align: left; box-shadow: 0 14px 34px rgba(23,23,31,.28); }
-  .mock .screen { background: #000; border-radius: 10px; aspect-ratio: 16/9; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 14px; margin-bottom: 14px; }
+  .mock .screen { background: #000; border-radius: 10px; aspect-ratio: 16/9; display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; color: #fff; font-size: 14px; margin-bottom: 14px; text-decoration: none; cursor: pointer; }
+  .mock .screen .try { font-size: 12.5px; color: #c9c9d6; }
   .mock .screen .play { width: 52px; height: 52px; border-radius: 50%; background: rgba(255,255,255,.16); display: flex; align-items: center; justify-content: center; font-size: 20px; }
   .mock .line { padding: 9px 10px; border-radius: 10px; margin-bottom: 6px; }
   .mock .line .en { color: #d7d7e2; font-size: 14.5px; }
@@ -168,8 +169,8 @@
     </div>
     <a class="cta-btn" href="https://roomofsabichan.github.io/mj-files/english.html">無料で使ってみる</a>
     <p class="note">アプリのインストールは不要です。ブラウザですぐに開けます。</p>
-    <div class="mock" aria-hidden="true">
-      <div class="screen"><div class="play">▶</div></div>
+    <div class="mock">
+      <a class="screen" href="https://roomofsabichan.github.io/mj-files/english.html"><div class="play">▶</div><div class="try">タップで実際に試せます</div></a>
       <div class="line cur">
         <div class="en">And the third story is about <span class="kw">connecting the dots</span> in the future.</div>
         <div class="ja">3つ目の話は、将来に向けて点と点をつなぐことです。</div>
