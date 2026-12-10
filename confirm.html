@@ -28,15 +28,15 @@
   .step-no { width: 26px; height: 26px; border-radius: 50%; background: #6257e8; color: #fff; font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex: none; }
   .card { background: #fff; border: 1px solid #e3e1f2; border-radius: 16px; padding: 20px; box-shadow: 0 2px 10px rgba(80, 70, 180, .05); }
 
-  /* アカウント欄 */
+  /* アカウント欄（過去問道場風：素朴なテキストリンク切替と細枠フォーム） */
   #acct-body { font-size: 14.5px; }
-  .tabs { display: flex; background: #eceaf6; border-radius: 999px; padding: 4px; gap: 4px; margin: 12px 0 16px; }
-  .tabs button { flex: 1; padding: 8px; border: none; border-radius: 999px; background: transparent; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; color: #6a6a7d; }
-  .tabs button.on { background: #fff; color: #6257e8; box-shadow: 0 1px 4px rgba(50, 40, 140, .18); }
+  .tabs { display: flex; gap: 22px; margin: 14px 0 16px; padding-bottom: 8px; border-bottom: 1px solid #e3e1f2; }
+  .tabs button { padding: 0; border: none; background: none; font-size: 14px; font-weight: 400; cursor: pointer; font-family: inherit; color: #6257e8; text-decoration: underline; }
+  .tabs button.on { color: #22252a; font-weight: 800; text-decoration: none; cursor: default; }
   .field { margin-bottom: 12px; }
-  .field label { display: block; font-size: 12.5px; font-weight: 700; color: #4c4c5e; margin-bottom: 5px; }
-  .field input { width: 100%; padding: 11px 12px; border: 1.5px solid #d8d6ea; border-radius: 10px; font-size: 16px; font-family: inherit; background: #fff; }
-  .field input:focus { outline: none; border-color: #6257e8; box-shadow: 0 0 0 3px rgba(98, 87, 232, .15); }
+  .field label { display: block; font-size: 13px; font-weight: 400; color: #33333f; margin-bottom: 4px; }
+  .field input { width: 100%; padding: 9px 10px; border: 1px solid #b6b6c8; border-radius: 4px; font-size: 15px; font-family: inherit; background: #fff; }
+  .field input:focus { outline: none; border-color: #6257e8; }
   .err { color: #d6336c; font-size: 13.5px; min-height: 1.4em; margin: 2px 0 6px; }
   .mini { font-size: 12.5px; color: #7c7c8e; margin-top: 10px; line-height: 1.7; }
 
@@ -52,7 +52,7 @@
   .btn { display: block; width: 100%; text-align: center; background: #c6c6d4; color: #fff; font-weight: 800; font-size: 16px; padding: 14px; border: none; border-radius: 999px; cursor: not-allowed; font-family: inherit; }
   .btn.ready { background: #6257e8; cursor: pointer; }
   .btn.sub { background: #fff; color: #6257e8; border: 2px solid #6257e8; cursor: pointer; margin-top: 14px; }
-  .acct .btn { padding: 12px; font-size: 15px; cursor: pointer; }
+  .acct .btn { padding: 11px; font-size: 15px; cursor: pointer; border-radius: 6px; }
   .note { font-size: 12.5px; color: #5d5d70; margin-top: 12px; line-height: 1.7; }
 
   /* 金額＋支払いボタン（モバイルでは下部固定） */
