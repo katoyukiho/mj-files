@@ -354,6 +354,19 @@
   .bottom-bar button.active { background: #6257e8; color: #fff; }
   .search-fab { flex: none; width: 54px; height: 54px; border-radius: 50%; border: 1px solid rgba(210,210,228,.9); background: rgba(255,255,255,.88); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 10px 30px rgba(30,30,70,.20); font-size: 21px; cursor: pointer; color: #33333f; }
   body { padding-bottom: 92px; }
+  .gear-btn { min-height: 44px; }
+  .set-group { margin: 18px 0 8px; font-size: 13px; font-weight: 800; color: #7c7c8e; }
+  .set-card { background: #fff; border: 1px solid #e4e4ef; border-radius: 14px; overflow: hidden; }
+  .set-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 12px 14px; background: none; border: none; border-top: 1px solid #eeeef6; font-size: 15px; color: #22252a; text-align: left; cursor: pointer; text-decoration: none; box-sizing: border-box; }
+  .set-row:first-child { border-top: none; }
+  .set-row .val { margin-left: auto; color: #7c7c8e; font-size: 13.5px; text-align: right; word-break: break-all; }
+  .set-row .chev2 { color: #b9b9cc; font-weight: 800; }
+  .set-acct { background: #fff; border: 1px solid #e4e4ef; border-radius: 14px; padding: 14px; font-size: 14.5px; line-height: 1.8; }
+  .set-form { background: #fff; border: 1px solid #e4e4ef; border-radius: 14px; padding: 14px; margin-top: 10px; }
+  .set-form label { display: block; font-size: 13.5px; font-weight: 700; margin: 10px 0 4px; }
+  .set-form input { width: 100%; box-sizing: border-box; padding: 11px; border: 1px solid #d5d5e4; border-radius: 10px; font-size: 16px; }
+  .set-form .err { color: #d6336c; font-size: 13.5px; min-height: 18px; margin-top: 8px; }
+  .set-form .note { color: #7c7c8e; font-size: 13px; line-height: 1.7; }
   @media (min-width: 1000px) { .bottom-nav { bottom: 18px; } }
 </style>
 </head>
@@ -364,6 +377,7 @@
     <div class="head-btns">
       <button class="tut-open" id="btn-account">ログイン</button>
       <button class="tut-open" id="btn-tutorial">使い方</button>
+      <button class="tut-open gear-btn" id="btn-settings" aria-label="設定">⚙ 設定</button>
     </div>
   </div>
   <button class="course-btn" id="btn-course" aria-label="コースを切り替える"><span id="course-label">英語 <span class="arr">→</span> 日本語</span><span class="chev">▾</span></button>
@@ -399,34 +413,6 @@
 <main>
   <section id="view-list">
     <div class="goal-card" id="goal-card"></div>
-    <details class="app-guide" id="app-guide">
-      <summary>アプリのように使う</summary>
-      <div class="app-method">
-        <h3>iPhone / iPad（Safari）</h3>
-        <ol>
-          <li>このページをSafariで開きます。</li>
-          <li>画面下部（iPadでは上部）の共有ボタンを押します。</li>
-          <li>「ホーム画面に追加」を選び、「追加」を押します。</li>
-        </ol>
-      </div>
-      <div class="app-method">
-        <h3>Android（Chrome）</h3>
-        <ol>
-          <li>このページをChromeで開きます。</li>
-          <li>右上のメニューを押します。</li>
-          <li>「アプリをインストール」または「ホーム画面に追加」を選び、表示に沿って追加します。</li>
-        </ol>
-      </div>
-      <div class="app-method">
-        <h3>パソコン（Chrome / Edge）</h3>
-        <ol>
-          <li>このページをChromeまたはEdgeで開きます。</li>
-          <li>アドレスバーの右側にインストールのアイコンが出ている場合は、それを押して「インストール」を選びます。</li>
-          <li>アイコンが出ていない場合は、ブラウザのメニューから「アプリとしてインストール」または「ショートカットを作成」を選びます。</li>
-        </ol>
-      </div>
-      <p class="app-note">ブラウザの種類やバージョンで、表示される言葉が少し違う場合があります。追加したアイコン側では、通常のブラウザで保存した単語や取り込んだレッスンが引き継がれない場合があります。使い始めに、どちらから開くかを決めておくのがおすすめです。</p>
-    </details>
     <div class="search-box" id="search-box">
       <input id="search-input" type="text" placeholder="英語の動画を検索、またはURLを貼り付け">
       <button id="btn-search">検索</button>
@@ -507,6 +493,7 @@
   <section id="view-saved" class="hidden"><div id="saved-list"></div></section>
   <section id="view-quiz" class="hidden"><div id="quiz-box"></div></section>
   <section id="view-record" class="hidden"><div id="record-box"></div></section>
+  <section id="view-settings" class="hidden"><div id="settings-box"></div></section>
 
   <p class="note" id="rights-note">権利について：動画はYouTubeの公式埋め込みで再生しており、動画の権利は各権利者に帰属します。当サービスが提供するのは字幕データと学習機能のみです。権利者から申立てがあった場合は、該当レッスンを速やかに取り下げます。</p>
   <div id="toast" class="toast hidden" role="status"></div>
@@ -855,6 +842,7 @@ function showTab(name) {
   $('view-saved').classList.toggle('hidden', name !== 'saved');
   $('view-quiz').classList.toggle('hidden', name !== 'quiz');
   $('view-record').classList.toggle('hidden', name !== 'record');
+  $('view-settings').classList.add('hidden');
   $('top-head').classList.remove('hidden'); $('bottom-nav').classList.remove('hidden'); $('rights-note').classList.remove('hidden');
   if (name === 'saved') renderSaved();
   if (name === 'quiz') renderQuiz(null);
@@ -1755,9 +1743,9 @@ async function submitAuth() {
     btn.disabled = false;
   }
 }
-async function openPortal() {
+async function openPortal(flow) {
   try {
-    const res = await apiJson('/billing/portal', { method: 'POST' });
+    const res = await apiJson('/billing/portal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(flow ? { flow } : {}) });
     if (res.ok && res.data.url) { location.href = res.data.url; return; }
     showToast(res.data.error || 'プラン管理ページを開けませんでした。');
   } catch (e) { showToast('通信に失敗しました。'); }
@@ -1772,12 +1760,138 @@ if ($('auth-logout')) $('auth-logout').onclick = async () => {
   setSessionToken(''); ME = null; renderAccountUI(); showToast('ログアウトしました');
 };
 if ($('auth-apply')) $('auth-apply').onclick = () => { location.href = 'https://roomofsabichan.github.io/mj-files/confirm.html'; };
-if ($('auth-portal')) $('auth-portal').onclick = openPortal;
+if ($('auth-portal')) $('auth-portal').onclick = () => openPortal();
 if ($('member-portal')) $('member-portal').addEventListener('click', e => {
   e.preventDefault();
   if (typeof IS_MEMBER_PREVIEW !== 'undefined' && IS_MEMBER_PREVIEW) return;
   if (ME && ME.paid) openPortal(); else openAuth();
 });
+
+/* ---------- settings ---------- */
+function maskEmail(email) {
+  const parts = String(email || '').split('@');
+  if (parts.length !== 2) return email || '';
+  const head = parts[0].slice(0, 1);
+  return head + '***@' + parts[1];
+}
+function openSettings() {
+  ['view-list', 'view-detail', 'view-pick', 'view-player', 'view-saved', 'view-quiz', 'view-record'].forEach(v => $(v).classList.add('hidden'));
+  $('view-settings').classList.remove('hidden');
+  $('top-head').classList.remove('hidden'); $('bottom-nav').classList.remove('hidden');
+  renderSettings();
+  window.scrollTo(0, 0);
+}
+function setRow(id, label, val) {
+  return `<button class="set-row" id="${id}"><span>${label}</span>${val ? `<span class="val">${esc(val)}</span>` : ''}<span class="chev2">›</span></button>`;
+}
+function renderSettings() {
+  const box = $('settings-box');
+  if (!ME || !ME.user) {
+    box.innerHTML = '<div class="sec-head"><div class="sec-title">設定</div></div>' +
+      '<div class="set-acct">ログインしていません。</div>' +
+      '<div class="set-group">使い方・サポート</div><div class="set-card">' +
+      setRow('set-app', 'アプリのように使う') + setRow('set-help', 'よくある質問') + setRow('set-contact', 'お問い合わせ') + '</div>' +
+      '<div class="set-group">規約・その他</div><div class="set-card">' +
+      setRow('set-terms', '利用規約') + setRow('set-privacy', 'プライバシーポリシー') + setRow('set-tokushoho', '特定商取引法に基づく表記') + '</div>' +
+      '<div id="set-sub"></div>';
+    wireSettingsCommon();
+    return;
+  }
+  const planVal = ME.paid
+    ? '月額500円' + (ME.current_period_end ? (ME.cancel_at_period_end ? '・解約予定日 ' + fmtDate(ME.current_period_end) : '・次回請求日 ' + fmtDate(ME.current_period_end)) : '')
+    : '有効なプランがありません';
+  box.innerHTML = '<div class="sec-head"><div class="sec-title">設定</div></div>' +
+    '<div class="set-acct">ログインID：' + esc(ME.user.login_id) + '<br>メールアドレス：' + esc(maskEmail(ME.user.email)) + '</div>' +
+    '<div class="set-group">アカウント</div><div class="set-card">' +
+    setRow('set-loginid', 'ログインIDを変更', ME.user.login_id) +
+    setRow('set-email', 'メールアドレスを変更', maskEmail(ME.user.email)) +
+    setRow('set-password', 'パスワードを変更') + '</div>' +
+    '<div class="set-group">プラン・お支払い</div><div class="set-card">' +
+    `<div class="set-row"><span>現在のプラン</span><span class="val">${esc(planVal)}</span></div>` +
+    (ME.paid || ME.subscription ? setRow('set-portal', 'お支払い方法・請求書') + setRow('set-cancel', '解約手続きへ') : setRow('set-apply', '有料プランに申し込む（月額500円）')) +
+    '</div>' +
+    '<div class="set-group">使い方・サポート</div><div class="set-card">' +
+    setRow('set-app', 'アプリのように使う') + setRow('set-help', 'よくある質問') + setRow('set-contact', 'お問い合わせ') + '</div>' +
+    '<div class="set-group">規約・その他</div><div class="set-card">' +
+    setRow('set-terms', '利用規約') + setRow('set-privacy', 'プライバシーポリシー') + setRow('set-tokushoho', '特定商取引法に基づく表記') + '</div>' +
+    '<div class="set-group"></div><div class="set-card">' + setRow('set-logout', 'ログアウト') + '</div>' +
+    '<div id="set-sub"></div>';
+  wireSettingsCommon();
+  $('set-loginid').onclick = () => renderChangeForm('loginid');
+  $('set-email').onclick = () => renderChangeForm('email');
+  $('set-password').onclick = () => renderChangeForm('password');
+  if ($('set-portal')) $('set-portal').onclick = () => openPortal();
+  if ($('set-cancel')) $('set-cancel').onclick = () => openPortal('cancel');
+  if ($('set-apply')) $('set-apply').onclick = () => { location.href = 'https://roomofsabichan.github.io/mj-files/confirm.html'; };
+  $('set-logout').onclick = async () => {
+    try { await apiJson('/auth/logout', { method: 'POST' }); } catch (e) {}
+    setSessionToken(''); ME = null; renderAccountUI(); showTab('lessons'); showToast('ログアウトしました');
+  };
+}
+function wireSettingsCommon() {
+  $('set-app').onclick = renderAppGuide;
+  $('set-help').onclick = () => { location.href = 'https://roomofsabichan.github.io/mj-files/help.html'; };
+  $('set-contact').onclick = () => { location.href = 'mailto:sabisaba@muse.ai'; };
+  $('set-terms').onclick = () => { location.href = 'https://roomofsabichan.github.io/mj-files/terms.html'; };
+  $('set-privacy').onclick = () => { location.href = 'https://roomofsabichan.github.io/mj-files/privacy.html'; };
+  $('set-tokushoho').onclick = () => { location.href = 'https://roomofsabichan.github.io/mj-files/tokushoho.html'; };
+}
+function renderAppGuide() {
+  const ua = navigator.userAgent || '';
+  const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+  let body;
+  if (standalone) body = '<p class="note">ホーム画面に追加済みです。</p>';
+  else if (/iPhone|iPad|iPod/.test(ua)) body = '<ol><li>このページをSafariで開きます。</li><li>共有ボタンを押します。</li><li>「ホーム画面に追加」を選び、「追加」を押します。</li></ol><p class="note">LINEやXなどのアプリ内ブラウザでは追加できない場合があります。その場合はSafariで開いてください。</p>';
+  else if (/Android/.test(ua)) body = '<ol><li>このページをChromeで開きます。</li><li>右上のメニューを押します。</li><li>「アプリをインストール」または「ホーム画面に追加」を選びます。</li></ol>';
+  else body = '<ol><li>このページをChromeまたはEdgeで開きます。</li><li>アドレスバーの右側のインストールアイコン、またはブラウザのメニューから「アプリとしてインストール」を選びます。</li></ol>';
+  $('set-sub').innerHTML = '<div class="set-form"><b>アプリのように使う</b><p class="note">ホーム画面に追加すると、ワンタップで開けます。</p>' + body + '</div>';
+  $('set-sub').scrollIntoView({ behavior: 'smooth' });
+}
+function renderChangeForm(kind) {
+  const conf = {
+    loginid: { title: 'ログインIDを変更', fields: [['new', '新しいログインID', 'text']], note: '次回から新しいIDでログインしてください。変更は30日に1回までです。' },
+    email: { title: 'メールアドレスを変更', fields: [['new', '新しいメールアドレス', 'email']], note: '新しいアドレスへ確認コードを送ります。確認が済むまで変更は確定しません。' },
+    password: { title: 'パスワードを変更', fields: [['new', '新しいパスワード（8文字以上）', 'password']], note: '変更すると、他の端末のログインは無効になります。' },
+  }[kind];
+  $('set-sub').innerHTML = '<div class="set-form"><b>' + conf.title + '</b>' +
+    conf.fields.map(f => `<label>${f[1]}</label><input id="set-f-${f[0]}" type="${f[2]}" autocomplete="off">`).join('') +
+    '<label>現在のパスワード</label><input id="set-f-cur" type="password" autocomplete="current-password">' +
+    '<p class="note">' + conf.note + '</p><div class="err" id="set-err"></div>' +
+    '<button class="quiz-next" id="set-submit">変更する</button></div>';
+  $('set-sub').scrollIntoView({ behavior: 'smooth' });
+  $('set-submit').onclick = async () => {
+    const err = $('set-err'); err.textContent = '';
+    const cur = $('set-f-cur').value; const val = $('set-f-new').value.trim();
+    const path = kind === 'loginid' ? '/auth/change-login-id' : kind === 'email' ? '/auth/change-email' : '/auth/change-password';
+    const payload = kind === 'loginid' ? { currentPassword: cur, newLoginId: val }
+      : kind === 'email' ? { currentPassword: cur, newEmail: val }
+      : { currentPassword: cur, newPassword: val };
+    try {
+      const res = await apiJson(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      if (!res.ok) { err.textContent = res.data.error || '変更できませんでした。'; return; }
+      if (kind === 'email') { renderConfirmEmailForm(val); return; }
+      if (res.data.user) ME = res.data;
+      renderAccountUI(); renderSettings(); showToast('変更しました');
+    } catch (e) { err.textContent = '通信に失敗しました。'; }
+  };
+}
+function renderConfirmEmailForm(newEmail) {
+  $('set-sub').innerHTML = '<div class="set-form"><b>確認コードの入力</b>' +
+    '<p class="note">' + esc(newEmail) + ' へ確認コードを送りました。24時間以内に入力してください。</p>' +
+    '<label>確認コード（6桁）</label><input id="set-f-code" type="text" inputmode="numeric" autocomplete="one-time-code">' +
+    '<div class="err" id="set-err"></div><button class="quiz-next" id="set-submit">確定する</button></div>';
+  $('set-submit').onclick = async () => {
+    const err = $('set-err'); err.textContent = '';
+    try {
+      const res = await apiJson('/auth/confirm-email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: $('set-f-code').value.trim() }) });
+      if (!res.ok) { err.textContent = res.data.error || '確定できませんでした。'; return; }
+      if (res.data.user) ME = res.data;
+      renderAccountUI(); renderSettings(); showToast('メールアドレスを変更しました');
+    } catch (e) { err.textContent = '通信に失敗しました。'; }
+  };
+}
+if ($('btn-settings')) $('btn-settings').onclick = openSettings;
+
 // Post-checkout completion flow: Stripe returns here with
 // ?checkout=success. Show a modal (not just a toast, which fades and
 // left users unsure whether the plan was active), poll /auth/me until
