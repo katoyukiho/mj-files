@@ -1016,7 +1016,7 @@ function renderUnits() {
 
 function lessonKeys(lesson) {
   const out = [];
-  lesson.lines.forEach((ln, i) => (ln.keys || []).forEach((k, ki) => out.push({ lesson, lineIdx: i, keyIdx: ki, ph: k.ph, gl: k.gl, ex: lesson.mainLang === 'ja' ? (ln.ja || '') : (ln.en || '') })));
+  lesson.lines.forEach((ln, i) => (ln.keys || []).forEach((k, ki) => { if ((k.gl || '').trim()) out.push({ lesson, lineIdx: i, keyIdx: ki, ph: k.ph, gl: k.gl, ex: lesson.mainLang === 'ja' ? (ln.ja || '') : (ln.en || '') }); }));
   return out;
 }
 function renderDetailWords() {
@@ -1515,7 +1515,7 @@ function quizProgress(answered, total) { return total ? Math.round(answered / to
 function quizDistractors(q, basePool) {
   const used = new Set([q.gl]);
   const out = [];
-  const take = arr => { shuffle(arr).forEach(x => { if (out.length < 3 && !used.has(x.gl)) { used.add(x.gl); out.push(x); } }); };
+  const take = arr => { shuffle(arr).forEach(x => { if (out.length < 3 && (x.gl || '').trim() && !used.has(x.gl)) { used.add(x.gl); out.push(x); } }); };
   take(basePool);
   if (out.length < 3) {
     const all = [];
