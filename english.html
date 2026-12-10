@@ -317,6 +317,40 @@
   .goal-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
   .goal-btns button { padding: 9px 15px; border-radius: 999px; border: 1px solid #d5d5e4; background: #fff; font-size: 14px; cursor: pointer; font-family: inherit; }
   .goal-btns button.on { background: #6257e8; border-color: #6257e8; color: #fff; font-weight: 700; }
+
+  /* course switcher (header) */
+  .course-btn { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 7px 14px; border: 1.5px solid #d5d5e4; background: #fff; border-radius: 999px; font-size: 14px; font-weight: 800; color: #33333f; cursor: pointer; font-family: inherit; }
+  .course-btn .arr { color: #6257e8; font-weight: 800; }
+  .course-btn .chev { color: #9a9ab0; font-size: 12px; }
+  /* section heading (large bold + one gray line) */
+  .sec-head { margin: 20px 0 12px; }
+  .sec-title { font-size: 23px; font-weight: 800; letter-spacing: .01em; }
+  .sec-title .gt { color: #c3c3d4; font-weight: 800; }
+  .sec-sub { font-size: 13px; color: #8a8a9c; margin-top: 1px; }
+  /* library segmented control */
+  .seg { display: flex; background: #e9e9f2; border-radius: 999px; padding: 3px; margin: 4px 0 6px; }
+  .seg button { flex: 1; border: none; background: none; padding: 8px 6px; border-radius: 999px; font-size: 13.5px; font-weight: 700; color: #6d6d80; cursor: pointer; font-family: inherit; white-space: nowrap; }
+  .seg button.active { background: #fff; color: #22252a; box-shadow: 0 1px 5px rgba(30,30,60,.14); }
+  .add-url-btn { display: block; width: 100%; padding: 13px; margin: 10px 0 14px; border: 1.5px dashed #b9b4f2; background: #f6f5ff; color: #4a3fd6; border-radius: 14px; font-size: 14.5px; font-weight: 800; cursor: pointer; font-family: inherit; }
+  /* course picker cards */
+  .course-card { display: block; width: 100%; text-align: left; background: #fff; border: 1.5px solid #e0e0ec; border-radius: 14px; padding: 13px 15px; margin-bottom: 10px; cursor: pointer; font-family: inherit; }
+  .course-card.on { border-color: #6257e8; background: #f6f5ff; }
+  .course-card .cc-t { font-size: 16px; font-weight: 800; color: #22252a; }
+  .course-card .cc-t .arr { color: #6257e8; }
+  .course-card .cc-main { font-size: 14.5px; font-weight: 700; color: #33333f; margin-top: 7px; }
+  .course-card .cc-sub { font-size: 12.5px; color: #8a8a9c; margin-top: 1px; }
+  /* search result language badge */
+  .lang-badge { display: inline-block; font-size: 11px; font-weight: 800; color: #4a3fd6; background: #efedff; border-radius: 999px; padding: 2px 8px; margin-top: 4px; }
+  /* bottom floating menu */
+  .bottom-nav { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 55; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 20px); }
+  .bottom-bar { display: flex; gap: 2px; background: rgba(255,255,255,.82); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1px solid rgba(210,210,228,.9); border-radius: 999px; padding: 6px; box-shadow: 0 10px 30px rgba(30,30,70,.20); }
+  .bottom-bar button { border: none; background: none; border-radius: 999px; padding: 7px 13px 6px; cursor: pointer; font-family: inherit; color: #55556a; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 58px; }
+  .bottom-bar button .ic { font-size: 18px; line-height: 1.15; }
+  .bottom-bar button .lb { font-size: 11px; font-weight: 700; line-height: 1.2; }
+  .bottom-bar button.active { background: #6257e8; color: #fff; }
+  .search-fab { flex: none; width: 54px; height: 54px; border-radius: 50%; border: 1px solid rgba(210,210,228,.9); background: rgba(255,255,255,.88); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 10px 30px rgba(30,30,70,.20); font-size: 21px; cursor: pointer; color: #33333f; }
+  body { padding-bottom: 92px; }
+  @media (min-width: 1000px) { .bottom-nav { bottom: 18px; } }
 </style>
 </head>
 <body>
@@ -328,7 +362,7 @@
       <button class="tut-open" id="btn-tutorial">使い方</button>
     </div>
   </div>
-  <p>YouTube埋め込み＋日英字幕で学ぶ英語学習サービスです。字幕と翻訳は自動生成のため、誤りを含む場合があります</p>
+  <button class="course-btn" id="btn-course" aria-label="コースを切り替える"><span id="course-label">英語 <span class="arr">→</span> 日本語</span><span class="chev">▾</span></button>
   <div id="trial-ui">
     <div class="plan-card">
       <div class="plan-head"><span class="trial-badge" id="plan-badge">無料プラン</span><span class="trial-left" id="trial-left"></span></div>
@@ -359,17 +393,10 @@
   </div>
 </header>
 <main>
-  <div class="tabs" id="top-tabs">
-    <button class="tab active" id="tab-lessons">レッスン</button>
-    <button class="tab" id="tab-saved">保存リスト</button>
-    <button class="tab" id="tab-quiz">クイズ</button>
-    <button class="tab" id="tab-record">記録</button>
-  </div>
-
   <section id="view-list">
     <div class="goal-card" id="goal-card"></div>
     <details class="app-guide" id="app-guide">
-      <summary>アプリのように使う（ホーム画面・デスクトップに追加）</summary>
+      <summary>アプリのように使う</summary>
       <div class="app-method">
         <h3>iPhone / iPad（Safari）</h3>
         <ol>
@@ -396,25 +423,29 @@
       </div>
       <p class="app-note">ブラウザの種類やバージョンで、表示される言葉が少し違う場合があります。追加したアイコン側では、通常のブラウザで保存した単語や取り込んだレッスンが引き継がれない場合があります。使い始めに、どちらから開くかを決めておくのがおすすめです。</p>
     </details>
-    <div class="lang-row"><span class="lang-label">学ぶ言語</span><span class="chips" id="lang-chips"></span></div>
-    <div class="lang-note">選んだ言語の字幕でレッスンを作ります。おすすめ動画も切り替わります。</div>
-    <div class="ja-row"><button id="btn-ja-mode" class="ja-mode-btn">日本語の動画で学ぶ（英語字幕つき）</button></div>
     <div class="search-box" id="search-box">
-      <input id="search-input" type="text" placeholder="YouTubeで検索、または動画URLを貼り付け">
+      <input id="search-input" type="text" placeholder="英語の動画を検索、またはURLを貼り付け">
       <button id="btn-search">検索</button>
     </div>
     <div id="search-lock" class="search-lock" style="display:none">
       <span class="lk-ic">🔒</span>
       <div class="lk-body">
-        <div class="lk-t">検索とURLの取り込みは有料プランの機能です</div>
-        <p>無料プランではおすすめ動画のみ視聴できます。有料プラン（月額500円）では、好きな動画を検索したり、URLを貼り付けてレッスンにできます。</p>
+        <div class="lk-t">検索・URL取り込みは有料プラン</div>
+        <p>無料プランはおすすめ動画のみです。</p>
       </div>
       <a class="lk-btn" href="https://roomofsabichan.github.io/mj-files/confirm.html">有料プランを見る</a>
     </div>
     <div id="search-status" class="search-status"></div>
     <div id="search-results"></div>
+    <div class="seg" id="lib-seg">
+      <button id="seg-picks" class="active">おすすめ</button>
+      <button id="seg-mine">自分で追加した動画</button>
+    </div>
     <div id="picks-box"></div>
-    <div class="chips" id="channel-chips"></div><div id="lesson-list"></div></section>
+    <div id="mine-box" class="hidden">
+      <button class="add-url-btn" id="btn-add-url">＋ URLから追加</button>
+      <div id="lesson-list"></div>
+    </div></section>
 
   <section id="view-detail" class="hidden">
     <button class="back-link" id="btn-back-list" style="background:none;border:none;color:#4a3fd6;font-size:14px;cursor:pointer;padding:0;margin-bottom:10px;">← レッスン一覧へ</button>
@@ -464,7 +495,7 @@
     </div>
     </div>
     <div class="p-note hidden" id="p-note">この動画の日本語字幕は一部のみのため、途中から日本語が表示されません。</div>
-    <div class="p-note">字幕と翻訳は、動画に付いている字幕をもとに自動生成しています。元の字幕の聞き取り誤りはそのまま残るため、動画によって精度が変わります。</div>
+    <div class="p-note">字幕・翻訳は自動生成です。元の字幕の誤りは残ります。</div>
     <div class="lines" id="lines"></div>
     <div class="word-pop hidden" id="word-pop"></div>
   </section>
@@ -561,7 +592,23 @@
       <button class="sheet-btn sheet-cancel" id="sheet-cancel">キャンセル</button>
     </div>
   </div>
+  <div id="course-modal" class="tut hidden">
+    <div class="tut-card" style="max-width:420px;max-height:86vh;overflow:auto">
+      <div class="tut-title" id="course-modal-title">どの言語の動画で学びますか？</div>
+      <div id="course-cards"></div>
+      <button class="auth-close" id="course-close">閉じる</button>
+    </div>
+  </div>
 </main>
+<nav class="bottom-nav" id="bottom-nav" aria-label="メニュー">
+  <div class="bottom-bar">
+    <button id="tab-lessons" class="active"><span class="ic">▶</span><span class="lb">学ぶ</span></button>
+    <button id="tab-saved"><span class="ic">☆</span><span class="lb">単語帳</span></button>
+    <button id="tab-quiz"><span class="ic">?</span><span class="lb">クイズ</span></button>
+    <button id="tab-record"><span class="ic">◔</span><span class="lb">記録</span></button>
+  </div>
+  <button class="search-fab" id="btn-search-fab" aria-label="動画を検索">⌕</button>
+</nav>
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
 const LESSONS =
@@ -586,26 +633,49 @@ const LEARN_LANGS = [['en', '英語', 'English'], ['es', 'スペイン語', 'Esp
 let learnLang = store.get('evp_learn_lang', 'en');
 if (!LEARN_LANGS.some(x => x[0] === learnLang)) learnLang = 'en';
 const langNameOf = code => (LEARN_LANGS.find(x => x[0] === code) || [])[1] || '';
-function renderLangChips() {
-  $('lang-chips').innerHTML = LEARN_LANGS.filter(([c]) => c !== 'ja').map(([c, n, nat]) =>
-    `<button class="chip ${c === learnLang ? 'active' : ''}" data-l="${c}">${c === learnLang ? '✓ ' : ''}${n}${nat ? `<span class="nat">${nat}</span>` : ''}</button>`).join('');
-  document.querySelectorAll('#lang-chips .chip').forEach(b => b.onclick = () => {
-    learnLang = b.dataset.l;
-    store.set('evp_learn_lang', learnLang);
-    renderLangChips();
-  });
-  const jb = $('btn-ja-mode');
-  if (jb) {
-    jb.classList.toggle('on', learnLang === 'ja');
-    jb.textContent = (learnLang === 'ja' ? '✓ ' : '') + '日本語の動画で学ぶ（英語字幕つき）';
-    jb.onclick = () => {
-      learnLang = 'ja';
-      store.set('evp_learn_lang', learnLang);
-      renderLangChips();
-    };
-  }
-  renderPicks();
+/* Courses: one choice fixes the video language, the main subtitle
+   language and the translation language together, so the three can
+   never drift apart (the old single "learn language" button allowed
+   e.g. Spanish subtitles on a Japanese video). */
+const COURSES = [
+  { code: 'en', name: '英語', sub: '日本語', main: 'Why do cats act so weird?', tr: 'なぜ猫はそんなことをするの？' },
+  { code: 'es', name: 'スペイン語', sub: '日本語', main: '¿Por qué los gatos actúan así?', tr: 'なぜ猫はそんなふうに振る舞うの？' },
+  { code: 'zh', name: '中国語', sub: '日本語', main: '为什么猫会这样？', tr: 'なぜ猫はこうなの？' },
+  { code: 'ko', name: '韓国語', sub: '日本語', main: '고양이는 왜 그럴까요?', tr: '猫はなぜそうなのでしょう？' },
+  { code: 'ja', name: '日本語', sub: '英語', main: 'ご飯のお供にいかがでしょうか', tr: 'How about some to go with your meal?' },
+];
+const courseOf = code => COURSES.find(c => c.code === code) || COURSES[0];
+function setCourse(code) {
+  learnLang = code;
+  store.set('evp_learn_lang', learnLang);
+  renderCourseUI();
 }
+function renderCourseUI() {
+  const c = courseOf(learnLang);
+  const label = $('course-label');
+  if (label) label.innerHTML = c.name + ' <span class="arr">→</span> ' + c.sub;
+  const input = $('search-input');
+  if (input) input.placeholder = c.name + 'の動画を検索、またはURLを貼り付け';
+  renderPicks();
+  renderList();
+}
+function openCoursePicker(firstRun) {
+  const title = $('course-modal-title');
+  if (title) title.textContent = firstRun ? 'どの言語の動画で学びますか？' : 'コースを選ぶ';
+  $('course-cards').innerHTML = COURSES.map(c =>
+    `<button class="course-card ${c.code === learnLang ? 'on' : ''}" data-c="${c.code}">` +
+    `<div class="cc-t">${c.code === learnLang ? '✓ ' : ''}${c.name}の動画 <span class="arr">→</span> ${c.sub}字幕</div>` +
+    `<div class="cc-main">${esc(c.main)}</div><div class="cc-sub">${esc(c.tr)}</div></button>`).join('');
+  document.querySelectorAll('#course-cards .course-card').forEach(b => b.onclick = () => {
+    setCourse(b.dataset.c);
+    $('course-modal').classList.add('hidden');
+    showTab('lessons');
+  });
+  $('course-modal').classList.remove('hidden');
+}
+if ($('btn-course')) $('btn-course').onclick = () => openCoursePicker(false);
+if ($('course-close')) $('course-close').onclick = () => $('course-modal').classList.add('hidden');
+if ($('course-modal')) $('course-modal').addEventListener('click', e => { if (e.target === $('course-modal')) $('course-modal').classList.add('hidden'); });
 
 /* Recommended starter videos per learning language. Lessons are
    pre-generated into the shared cache, so these open instantly. */
@@ -636,7 +706,8 @@ function renderPicks() {
   if (!box) return;
   const list = PICKS[learnLang] || [];
   if (!list.length) { box.innerHTML = ''; return; }
-  box.innerHTML = '<div class="picks-label">おすすめ動画（' + langNameOf(learnLang) + '）</div>' +
+  box.innerHTML = '<div class="sec-head"><div class="sec-title">ここから始める <span class="gt">&gt;</span></div>' +
+    '<div class="sec-sub">' + courseOf(learnLang).name + 'のおすすめ動画です。</div></div>' +
     list.map(p =>
       `<div class="result-card"><img src="https://i.ytimg.com/vi/${p.v}/hqdefault.jpg" alt="">` +
       `<div><div class="t">${esc(p.t)}</div><div class="m">${esc(p.c)}${p.d ? ' ・ ' + esc(p.d) : ''}</div></div>` +
@@ -781,7 +852,7 @@ function showTab(name) {
   $('view-saved').classList.toggle('hidden', name !== 'saved');
   $('view-quiz').classList.toggle('hidden', name !== 'quiz');
   $('view-record').classList.toggle('hidden', name !== 'record');
-  $('top-head').classList.remove('hidden'); $('top-tabs').classList.remove('hidden'); $('rights-note').classList.remove('hidden');
+  $('top-head').classList.remove('hidden'); $('bottom-nav').classList.remove('hidden'); $('rights-note').classList.remove('hidden');
   if (name === 'saved') renderSaved();
   if (name === 'quiz') renderQuiz(null);
   if (name === 'record') renderRecord();
@@ -796,35 +867,57 @@ function pausePlayer() { if (player && player.pauseVideo) { try { player.pauseVi
 /* ---------- lesson list ---------- */
 function wordCount(l) { return l.lines.reduce((a, ln) => a + ln.en.split(/\s+/).length, 0); }
 function segLen(l) { return fmt(l.endAt - l.startAt); }
+let libSeg = 'picks';
 function renderChips() {
-  const chans = ['すべて'];
-  if (LESSONS.some(l => l.channel === '検索から')) chans.push('検索から');
-  if (!chans.includes(channelFilter)) channelFilter = 'すべて';
-  $('channel-chips').innerHTML = chans.map(c =>
-    `<button class="chip ${c === channelFilter ? 'active' : ''}" data-c="${c}">${c === 'すべて' ? 'すべて' : c === '検索から' ? '取り込んだ動画' : c + 'から探す'}</button>`).join('');
-  document.querySelectorAll('#channel-chips .chip').forEach(b => b.onclick = () => { channelFilter = b.dataset.c; renderChips(); renderList(); });
+  const mine = LESSONS.filter(l => (l.mainLang || 'en') === learnLang);
+  const segMine = $('seg-mine');
+  if (segMine) segMine.textContent = '自分で追加した動画' + (mine.length ? '（' + mine.length + '）' : '');
+  const sp = $('seg-picks');
+  if (sp) sp.classList.toggle('active', libSeg === 'picks');
+  if (segMine) segMine.classList.toggle('active', libSeg === 'mine');
+  const pb = $('picks-box'); if (pb) pb.classList.toggle('hidden', libSeg !== 'picks');
+  const mb = $('mine-box'); if (mb) mb.classList.toggle('hidden', libSeg !== 'mine');
 }
 function renderList() {
   renderGoal();
-  const list = LESSONS.map((l, i) => ({ l, i })).filter(x => channelFilter === 'すべて' || x.l.channel === channelFilter);
-  $('lesson-list').innerHTML = list.map(({ l, i }) => {
+  renderChips();
+  const list = LESSONS.map((l, i) => ({ l, i })).filter(x => (x.l.mainLang || 'en') === learnLang);
+  $('lesson-list').innerHTML = list.length ? list.map(({ l, i }) => {
     const p = Math.round(((prog[l.id] ?? -1) + 1) / l.lines.length * 100);
     return `<div class="lesson-card" data-i="${i}"><img src="https://i.ytimg.com/vi/${l.videoId}/hqdefault.jpg" alt="">` +
       (importedIds.has(l.videoId) ? `<button class="card-menu" data-m="${i}" aria-label="レッスンのメニュー">…</button>` : '') +
       `<div class="body"><div class="t">${l.title}</div>` +
-      `<div class="m">⏱ ${segLen(l)} ・ フレーズ ${l.lines.length} ・ 単語 ${wordCount(l)} ・ ${l.speaker}／${l.level}${l.mainLang && l.mainLang !== 'en' ? ' ・ ' + langNameOf(l.mainLang) : ''}</div>` +
+      `<div class="m">⏱ ${segLen(l)} ・ フレーズ ${l.lines.length} ・ 単語 ${wordCount(l)} ・ ${l.speaker}／${l.level}</div>` +
       (p > 0 ? `<div class="prog"><div style="width:${p}%"></div></div>` : '') +
       `</div></div>`;
-  }).join('');
+  }).join('') : '<div class="empty">このコースで追加した動画はまだありません。</div>';
   document.querySelectorAll('.lesson-card').forEach(c => c.onclick = () => openDetail(LESSONS[+c.dataset.i]));
   document.querySelectorAll('.card-menu').forEach(b => b.onclick = e => {
     e.stopPropagation();
     openLessonMenu(LESSONS[+b.dataset.m]);
   });
 }
-renderLangChips();
-renderChips();
+if ($('seg-picks')) $('seg-picks').onclick = () => { libSeg = 'picks'; renderChips(); };
+if ($('seg-mine')) $('seg-mine').onclick = () => { libSeg = 'mine'; renderChips(); renderList(); };
+function focusSearchOrLock() {
+  showTab('lessons');
+  if (isPaidAccess()) {
+    const input = $('search-input');
+    if (input) { input.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => input.focus(), 350); }
+  } else {
+    const lock = $('search-lock');
+    if (lock) lock.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+if ($('btn-add-url')) $('btn-add-url').onclick = focusSearchOrLock;
+if ($('btn-search-fab')) $('btn-search-fab').onclick = focusSearchOrLock;
+renderCourseUI();
 renderList();
+// First run only: ask which language's videos to learn from. Anyone
+// with a saved choice (including account-synced) skips this.
+try {
+  if (localStorage.getItem('evp_learn_lang') === null) openCoursePicker(true);
+} catch (e) {}
 
 /* ---------- detail ---------- */
 function openDetail(lesson) {
@@ -1074,7 +1167,7 @@ function openLesson(lesson, unitIdx = null) {
   repeatLine = false;
   $('btn-repeat-line').classList.remove('on');
   ['view-list', 'view-detail', 'view-pick', 'view-saved', 'view-quiz', 'view-record'].forEach(v => $(v).classList.add('hidden'));
-  $('top-head').classList.add('hidden'); $('top-tabs').classList.add('hidden'); $('rights-note').classList.add('hidden');
+  $('top-head').classList.add('hidden'); $('bottom-nav').classList.add('hidden'); $('rights-note').classList.add('hidden');
   $('view-player').classList.remove('hidden');
   $('p-title').textContent = lesson.title;
   $('p-note').textContent = lesson.mainLang === 'ja'
@@ -1792,7 +1885,28 @@ if (IS_MEMBER_PREVIEW) {
   applySearchGate();
   const p = $('member-portal'); if (p) p.addEventListener('click', e => { e.preventDefault(); alert('プレビューです。本番ではここから解約やカード変更の画面が開きます。'); });
 }
-async function importLesson(videoId, activeButton, knownTitle) {
+function detectTitleLang(title) {
+  const t = title || '';
+  if (/[ぁ-んァ-ヶ]/.test(t)) return 'ja';
+  if (/[가-힣]/.test(t)) return 'ko';
+  if (/[一-鿿]/.test(t)) return 'zh';
+  return null;
+}
+function showMismatchSheet(videoId, activeButton, knownTitle, detected) {
+  const det = courseOf(detected);
+  const cur = courseOf(learnLang);
+  openSheet('この動画は' + det.name + 'です', [
+    { label: det.name + '＋' + det.sub + '字幕で開く（コースも切り替わります）', fn: () => { setCourse(detected); importLesson(videoId, activeButton, knownTitle, { lang: detected }); } },
+    { label: cur.name + 'の自動翻訳字幕で開く', fn: () => importLesson(videoId, activeButton, knownTitle, { lang: learnLang, force: true }) },
+  ]);
+}
+async function importLesson(videoId, activeButton, knownTitle, opts) {
+  opts = opts || {};
+  const useLang = opts.lang || learnLang;
+  if (!opts.force && !opts.lang && knownTitle && !isPickVideo(videoId)) {
+    const detected = detectTitleLang(knownTitle);
+    if (detected && detected !== learnLang) { showMismatchSheet(videoId, activeButton, knownTitle, detected); return; }
+  }
   if (generationInProgress) return;
   const existing = LESSONS.find(l => l.videoId === videoId);
   if (existing) { setStatus(''); openDetail(existing); return; }
@@ -1816,8 +1930,14 @@ async function importLesson(videoId, activeButton, knownTitle) {
   // The player opens only after the lesson is fully built (user
   // decision 2026-12-09): no stub player, no mid-generation playback.
   try {
-    const r = await fetch(API_BASE + '/lesson?videoId=' + encodeURIComponent(videoId) + '&lang=' + encodeURIComponent(learnLang), { headers: apiHeaders() });
+    const r = await fetch(API_BASE + '/lesson?videoId=' + encodeURIComponent(videoId) + '&lang=' + encodeURIComponent(useLang) + (opts.force ? '&force=1' : ''), { headers: apiHeaders() });
     const data = await r.json();
+    if (data.mismatch && !opts.force) {
+      stopGenerationProgress();
+      setStatus('');
+      showMismatchSheet(videoId, activeButton, knownTitle || data.title, data.mismatch);
+      return;
+    }
     if (!r.ok || !data.lesson) {
       stopGenerationProgress();
       if (r.status === 401) { setSessionToken(''); ME = null; renderAccountUI(); }
@@ -1827,6 +1947,7 @@ async function importLesson(videoId, activeButton, knownTitle) {
     LESSONS.push(data.lesson);
     persistImported(data.lesson);
     if (!data.cached) { if (ME) { refreshMe(); } else { store.set(genKey(), genCount() + 1); renderTrialLeft(); } }
+    libSeg = 'mine';
     renderChips(); renderList();
     completeGenerationProgress();
     await new Promise(resolve => setTimeout(resolve, 500));
@@ -1851,10 +1972,13 @@ async function doSearch() {
     const data = await r.json();
     if (!r.ok || !data.results) { setStatus(data.error || '検索に失敗しました。'); return; }
     setStatus(data.results.length ? '' : '見つかりませんでした。チャンネル名だけでは見つからないことがあります。見たい動画をYouTubeで開いて、そのURLを貼ると取り込めます。');
-    $('search-results').innerHTML = data.results.map(v =>
-      `<div class="result-card"><img src="https://i.ytimg.com/vi/${v.videoId}/hqdefault.jpg" alt="">` +
-      `<div><div class="t">${esc(v.title)}</div><div class="m">${esc(v.channel)}${v.duration ? ' ・ ' + esc(v.duration) : ''}</div></div>` +
-      `<button data-v="${v.videoId}">レッスンを作る</button></div>`).join('');
+    $('search-results').innerHTML = data.results.map(v => {
+      const det = detectTitleLang(v.title);
+      const badge = det && det !== learnLang ? '<span class="lang-badge">' + courseOf(det).name + 'の動画</span>' : '';
+      return `<div class="result-card"><img src="https://i.ytimg.com/vi/${v.videoId}/hqdefault.jpg" alt="">` +
+      `<div><div class="t">${esc(v.title)}</div><div class="m">${esc(v.channel)}${v.duration ? ' ・ ' + esc(v.duration) : ''}</div>${badge}</div>` +
+      `<button data-v="${v.videoId}">レッスンを作る</button></div>`;
+    }).join('');
     const titleMap = {};
     data.results.forEach(v => { titleMap[v.videoId] = v.title; });
     document.querySelectorAll('#search-results button[data-v]').forEach(b => b.onclick = () => importLesson(b.dataset.v, b, titleMap[b.dataset.v]));
