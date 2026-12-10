@@ -114,6 +114,11 @@
   .auth-close { width: 100%; margin-top: 10px; padding: 10px; border: none; background: none; color: #5d5d70; font-size: 14px; cursor: pointer; font-family: inherit; }
   .auth-info { font-size: 14.5px; line-height: 1.9; margin-bottom: 14px; }
   .auth-sub-btn { width: 100%; padding: 11px; margin-top: 8px; border-radius: 6px; border: 1px solid #6257e8; background: #fff; color: #6257e8; font-size: 14.5px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  /* Post-checkout completion modal: checking -> done / pending states. */
+  .checkout-checking { display: flex; align-items: center; gap: 12px; font-size: 15.5px; font-weight: 700; color: #33333f; padding: 10px 0 6px; }
+  .checkout-list { list-style: none; margin: 4px 0 16px; padding: 0; }
+  .checkout-list li { position: relative; font-size: 14.5px; line-height: 1.6; color: #33333f; padding-left: 22px; margin-bottom: 5px; }
+  .checkout-list li::before { content: '✓'; position: absolute; left: 0; top: 0; font-weight: 800; color: #2ec4b6; }
   /* Plan status card: one place that shows the current plan, what it
      includes, what the paid plan adds, and the single apply button.
      (Freemium pattern: compact status + check-list comparison + one CTA.) */
@@ -504,6 +509,28 @@
       <button class="auth-close" id="auth-close">閉じる</button>
     </div>
   </div>
+  <div id="checkout-modal" class="tut hidden">
+    <div class="tut-card">
+      <div id="checkout-checking">
+        <div class="checkout-checking"><span class="spinner" aria-hidden="true"></span><span>決済を確認しています…</span></div>
+        <p class="auth-note">お申し込みの反映を確認しています。そのままお待ちください。</p>
+      </div>
+      <div id="checkout-done" style="display:none">
+        <div class="tut-title">お申し込みが完了しました</div>
+        <div class="tut-body">有料プランが使えるようになりました。</div>
+        <ul class="checkout-list">
+          <li>好きな動画を検索・URLで取り込み</li>
+          <li>月10本までレッスンを作成</li>
+        </ul>
+        <button class="auth-submit" id="checkout-start">はじめる</button>
+      </div>
+      <div id="checkout-pending" style="display:none">
+        <div class="tut-title">反映に少し時間がかかっています</div>
+        <div class="tut-body">領収書メールが届いていれば、お申し込みは完了しています。しばらくしてから開き直してください。届かない場合は sabisaba@muse.ai へご連絡ください。</div>
+        <button class="auth-submit" id="checkout-pending-close">閉じる</button>
+      </div>
+    </div>
+  </div>
   <div id="sheet-wrap" class="sheet-wrap hidden">
     <div class="sheet">
       <div class="sheet-title" id="sheet-title"></div>
@@ -578,7 +605,6 @@ const PICKS = {
     { v: 'jPvDmMQ-09g', t: '세바시 340회 도시락, 세상을 구하다 | 박진숙', c: '세바시', d: '14:24' },
   ],
   ja: [
-    { v: '15SoDtANm68', t: '人生初の雪に触れて、死を覚悟するバカ【ジェラードン】', c: 'ジェラードンチャンネル', d: '9:30' },
     { v: 'SmZjXdSAnGU', t: '40年間恋愛をしてこなかったオカリナに話を聞いてみた【おかずクラブ】', c: 'おかずクラブちゃんねる', d: '26:55' },
   ],
 };
@@ -1625,14 +1651,31 @@ if ($('member-portal')) $('member-portal').addEventListener('click', e => {
   if (typeof IS_MEMBER_PREVIEW !== 'undefined' && IS_MEMBER_PREVIEW) return;
   if (ME && ME.paid) openPortal(); else openAuth();
 });
+// Post-checkout completion flow: Stripe returns here with
+// ?checkout=success. Show a modal (not just a toast, which fades and
+// left users unsure whether the plan was active), poll /auth/me until
+// the webhook has flipped paid=true, then state completion plainly.
+// refreshMe() also re-renders the header, plan card and search gate,
+// so the page behind the modal is already in the member state.
+function showCheckoutState(state) {
+  const m = $('checkout-modal'); if (!m) return;
+  ['checking', 'done', 'pending'].forEach(s => {
+    const el = $('checkout-' + s); if (el) el.style.display = s === state ? 'block' : 'none';
+  });
+  m.classList.remove('hidden');
+}
+function closeCheckoutModal() { const m = $('checkout-modal'); if (m) m.classList.add('hidden'); }
+if ($('checkout-start')) $('checkout-start').onclick = closeCheckoutModal;
+if ($('checkout-pending-close')) $('checkout-pending-close').onclick = closeCheckoutModal;
 (async () => {
   const params = new URLSearchParams(location.search);
   await refreshMe();
   if (params.get('checkout') === 'success') {
-    showToast('お申し込みを受け付けました。反映を確認しています…');
-    for (let i = 0; i < 10 && !(ME && ME.paid); i++) { await new Promise(r => setTimeout(r, 3000)); await refreshMe(); }
-    showToast(ME && ME.paid ? '有料プランが有効になりました' : '反映に少し時間がかかっています。しばらくしてから開き直してください。');
     try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    if (ME && ME.paid) { showCheckoutState('done'); return; }
+    showCheckoutState('checking');
+    for (let i = 0; i < 10 && !(ME && ME.paid); i++) { await new Promise(r => setTimeout(r, 3000)); await refreshMe(); }
+    showCheckoutState(ME && ME.paid ? 'done' : 'pending');
   }
 })();
 function extractVideoId(s) {
