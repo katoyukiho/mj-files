@@ -354,7 +354,7 @@
   .bottom-bar button.active { background: #6257e8; color: #fff; }
   .search-fab { flex: none; width: 54px; height: 54px; border-radius: 50%; border: 1px solid rgba(210,210,228,.9); background: rgba(255,255,255,.88); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 10px 30px rgba(30,30,70,.20); font-size: 21px; cursor: pointer; color: #33333f; }
   body { padding-bottom: 92px; }
-  .gear-btn { min-height: 44px; }
+  .gear-btn { min-height: 44px; min-width: 44px; font-size: 20px; }
   #view-settings { background: #e9e9f0; margin: 0 -16px; padding: 6px 16px 28px; min-height: 70vh; }
   .set-group { margin: 18px 0 8px; font-size: 13px; font-weight: 800; color: #7c7c8e; }
   .set-card { background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 1px 3px rgba(30,30,70,.06); }
@@ -378,7 +378,7 @@
     <div class="head-btns">
       <button class="tut-open" id="btn-account">ログイン</button>
       <button class="tut-open" id="btn-tutorial">使い方</button>
-      <button class="tut-open gear-btn" id="btn-settings" aria-label="設定">⚙ 設定</button>
+      <button class="tut-open gear-btn" id="btn-settings" aria-label="設定" title="設定">⚙</button>
     </div>
   </div>
   <button class="course-btn" id="btn-course" aria-label="コースを切り替える"><span id="course-label">英語 <span class="arr">→</span> 日本語</span><span class="chev">▾</span></button>
