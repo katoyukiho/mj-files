@@ -1,4 +1,4 @@
-const CACHE_NAME = 'douga-eigo-v1';
+const CACHE_NAME = 'douga-eigo-v2';
 const CORE_FILES = [
   './english.html',
   './manifest.webmanifest',
@@ -30,8 +30,12 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
+  // GitHub Pages serves everything with Cache-Control: max-age=600 and the
+  // header cannot be changed, so a plain fetch can return a copy that is up
+  // to 10 minutes old. Revalidate against the server (ETag) on every load
+  // instead, so deploys show up on the next open.
   event.respondWith(
-    fetch(request)
+    fetch(request, { cache: 'no-cache' })
       .then(response => {
         if (response && response.ok) {
           const copy = response.clone();
