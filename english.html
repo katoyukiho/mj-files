@@ -335,7 +335,9 @@
   /* course picker cards */
   .course-card { display: block; width: 100%; text-align: left; background: #fff; border: 1.5px solid #e0e0ec; border-radius: 14px; padding: 13px 15px; margin-bottom: 10px; cursor: pointer; font-family: inherit; }
   .course-card.on { border-color: #6257e8; background: #f6f5ff; }
-  .course-card .cc-t { font-size: 16px; font-weight: 800; color: #22252a; }
+  .course-card .cc-t { font-size: 16px; font-weight: 800; color: #22252a; display: flex; align-items: center; gap: 9px; }
+  .course-dot { flex: none; width: 14px; height: 14px; border-radius: 50%; }
+  .course-btn .course-dot { width: 11px; height: 11px; }
   .course-card .cc-t .arr { color: #6257e8; }
   .course-card .cc-main { font-size: 14.5px; font-weight: 700; color: #33333f; margin-top: 7px; }
   .course-card .cc-sub { font-size: 12.5px; color: #8a8a9c; margin-top: 1px; }
@@ -638,11 +640,11 @@ const langNameOf = code => (LEARN_LANGS.find(x => x[0] === code) || [])[1] || ''
    never drift apart (the old single "learn language" button allowed
    e.g. Spanish subtitles on a Japanese video). */
 const COURSES = [
-  { code: 'en', name: '英語', sub: '日本語', main: 'Why do cats act so weird?', tr: 'なぜ猫はそんなことをするの？' },
-  { code: 'es', name: 'スペイン語', sub: '日本語', main: '¿Por qué los gatos actúan así?', tr: 'なぜ猫はそんなふうに振る舞うの？' },
-  { code: 'zh', name: '中国語', sub: '日本語', main: '为什么猫会这样？', tr: 'なぜ猫はこうなの？' },
-  { code: 'ko', name: '韓国語', sub: '日本語', main: '고양이는 왜 그럴까요?', tr: '猫はなぜそうなのでしょう？' },
-  { code: 'ja', name: '日本語', sub: '英語', main: 'ご飯のお供にいかがでしょうか', tr: 'How about some to go with your meal?' },
+  { code: 'en', name: '英語', sub: '日本語', color: '#6257e8', main: 'Why do cats act so weird?', tr: 'なぜ猫はそんなことをするの？' },
+  { code: 'es', name: 'スペイン語', sub: '日本語', color: '#e8590c', main: '¿Por qué los gatos actúan así?', tr: 'なぜ猫はそんなふうに振る舞うの？' },
+  { code: 'zh', name: '中国語', sub: '日本語', color: '#d6336c', main: '为什么猫会这样？', tr: 'なぜ猫はこうなの？' },
+  { code: 'ko', name: '韓国語', sub: '日本語', color: '#0ca678', main: '고양이는 왜 그럴까요?', tr: '猫はなぜそうなのでしょう？' },
+  { code: 'ja', name: '日本語', sub: '英語', color: '#1971c2', main: 'ご飯のお供にいかがでしょうか', tr: 'How about some to go with your meal?' },
 ];
 const courseOf = code => COURSES.find(c => c.code === code) || COURSES[0];
 function setCourse(code) {
@@ -653,7 +655,7 @@ function setCourse(code) {
 function renderCourseUI() {
   const c = courseOf(learnLang);
   const label = $('course-label');
-  if (label) label.innerHTML = c.name + ' <span class="arr">→</span> ' + c.sub;
+  if (label) label.innerHTML = '<span class="course-dot" style="background:' + c.color + '"></span>' + c.name + ' <span class="arr">→</span> ' + c.sub;
   const input = $('search-input');
   if (input) input.placeholder = c.name + 'の動画を検索、またはURLを貼り付け';
   renderPicks();
@@ -663,8 +665,8 @@ function openCoursePicker(firstRun) {
   const title = $('course-modal-title');
   if (title) title.textContent = firstRun ? 'どの言語の動画で学びますか？' : 'コースを選ぶ';
   $('course-cards').innerHTML = COURSES.map(c =>
-    `<button class="course-card ${c.code === learnLang ? 'on' : ''}" data-c="${c.code}">` +
-    `<div class="cc-t">${c.code === learnLang ? '✓ ' : ''}${c.name}の動画 <span class="arr">→</span> ${c.sub}字幕</div></button>`).join('');
+    `<button class="course-card ${c.code === learnLang ? 'on' : ''}" data-c="${c.code}" style="border-left:6px solid ${c.color}">` +
+    `<div class="cc-t"><span class="course-dot" style="background:${c.color}"></span>${c.code === learnLang ? '✓ ' : ''}${c.name}の動画 <span class="arr">→</span> ${c.sub}字幕</div></button>`).join('');
   document.querySelectorAll('#course-cards .course-card').forEach(b => b.onclick = () => {
     setCourse(b.dataset.c);
     $('course-modal').classList.add('hidden');
