@@ -114,12 +114,28 @@
   .auth-close { width: 100%; margin-top: 10px; padding: 10px; border: none; background: none; color: #5d5d70; font-size: 14px; cursor: pointer; font-family: inherit; }
   .auth-info { font-size: 14.5px; line-height: 1.9; margin-bottom: 14px; }
   .auth-sub-btn { width: 100%; padding: 11px; margin-top: 8px; border-radius: 6px; border: 1px solid #6257e8; background: #fff; color: #6257e8; font-size: 14.5px; font-weight: 700; cursor: pointer; font-family: inherit; }
-  .trial-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
-  .trial-badge { background: #ffcf3f; color: #22252a; font-weight: 800; font-size: 14.5px; padding: 7px 16px; border-radius: 999px; white-space: nowrap; box-shadow: 0 3px 0 #d9a90f; letter-spacing: .04em; }
-  .member-badge { background: #2ec4b6; color: #fff; font-weight: 800; font-size: 14.5px; padding: 7px 16px; border-radius: 999px; white-space: nowrap; box-shadow: 0 3px 0 #1d9484; letter-spacing: .04em; }
-  .trial-left { font-size: 13.5px; font-weight: 600; color: #55556a; }
-  .apply-big { display: block; margin-top: 12px; background: #6257e8; color: #fff; font-weight: 800; font-size: 18.5px; letter-spacing: .03em; text-align: center; padding: 16px 20px; border-radius: 999px; text-decoration: none; box-shadow: 0 6px 0 #453bb0; }
-  .apply-big:active { transform: translateY(4px); box-shadow: 0 2px 0 #453bb0; }
+  /* Plan status card: one place that shows the current plan, what it
+     includes, what the paid plan adds, and the single apply button.
+     (Freemium pattern: compact status + check-list comparison + one CTA.) */
+  .plan-card { background: #fff; border: 1.5px solid #e3e1f5; border-radius: 16px; padding: 14px 16px 16px; margin-top: 12px; box-shadow: 0 4px 14px rgba(98,87,232,.07); }
+  .plan-card-member { border-color: #bfe9e3; }
+  .plan-head { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+  .trial-badge { background: #ffcf3f; color: #22252a; font-weight: 800; font-size: 13px; padding: 5px 13px; border-radius: 999px; white-space: nowrap; letter-spacing: .04em; }
+  .member-badge { background: #2ec4b6; color: #fff; font-weight: 800; font-size: 13px; padding: 5px 13px; border-radius: 999px; white-space: nowrap; letter-spacing: .04em; }
+  .trial-left { font-size: 13px; font-weight: 600; color: #55556a; }
+  .plan-cols { display: flex; gap: 10px; margin-top: 12px; }
+  .plan-col { flex: 1; min-width: 0; background: #f7f7fb; border-radius: 12px; padding: 10px 12px; }
+  .plan-col-paid { background: #f2f0ff; }
+  .plan-col-t { font-size: 12px; font-weight: 800; color: #7c7c8e; letter-spacing: .03em; margin-bottom: 6px; }
+  .plan-col-paid .plan-col-t { color: #6257e8; }
+  .plan-col ul { list-style: none; margin: 0; padding: 0; }
+  .plan-col li { position: relative; font-size: 13px; line-height: 1.5; color: #33333f; padding-left: 19px; margin-bottom: 4px; }
+  .plan-col li:last-child { margin-bottom: 0; }
+  .plan-col li::before { content: '✓'; position: absolute; left: 0; top: 0; font-weight: 800; color: #2ec4b6; }
+  .plan-col-paid li::before { color: #6257e8; }
+  .plan-cta { display: block; margin-top: 13px; background: #6257e8; color: #fff; font-weight: 800; font-size: 15.5px; text-align: center; padding: 12px 18px; border-radius: 999px; text-decoration: none; box-shadow: 0 4px 0 #453bb0; }
+  .plan-cta:active { transform: translateY(2px); box-shadow: 0 2px 0 #453bb0; }
+  .plan-manage { display: inline-block; margin-top: 10px; font-size: 13.5px; font-weight: 700; color: #6257e8; text-decoration: none; }
   header.top .head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
   .player-sticky { position: sticky; top: 0; z-index: 20; background: #17171f; }
   .player-wrap { position: relative; width: 100%; padding-top: 56.25%; background: #000; }
@@ -172,11 +188,17 @@
   .search-box input { flex: 1; padding: 12px 14px; border: 1px solid #d5d5e4; border-radius: 12px; font-size: 15px; background: #fff; }
   .search-box button { padding: 12px 18px; border: none; border-radius: 12px; background: #6257e8; color: #fff; font-weight: 700; font-size: 15px; cursor: pointer; }
   .search-status { font-size: 13px; color: #7c7c8e; margin-bottom: 10px; min-height: 16px; }
-  .search-lock { background: #fff8e1; border: 1.5px solid #ffcf3f; border-radius: 14px; padding: 16px; margin-bottom: 12px; }
-  .search-lock .lk-t { font-weight: 800; font-size: 15.5px; margin-bottom: 6px; }
-  .search-lock p { font-size: 13.5px; color: #44454f; margin-bottom: 12px; }
-  .search-lock a { display: block; text-align: center; background: #6257e8; color: #fff; font-weight: 800; font-size: 15.5px; padding: 12px 18px; border-radius: 999px; text-decoration: none; box-shadow: 0 4px 0 #453bb0; }
-  .search-lock a:active { transform: translateY(2px); box-shadow: 0 2px 0 #453bb0; }
+  /* Locked-feature notice: sits where the search box would be, with a
+     lock icon, one short explanation and a small upgrade link (no second
+     big button — the plan card above carries the main CTA). Display is
+     controlled by the class (flex) plus inline display:none toggling. */
+  .search-lock { display: flex; align-items: center; gap: 11px; background: #f7f7fb; border: 1px solid #e3e1f5; border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; }
+  .search-lock .lk-ic { font-size: 19px; flex: none; }
+  .search-lock .lk-body { flex: 1; min-width: 0; }
+  .search-lock .lk-t { font-weight: 800; font-size: 14px; margin-bottom: 2px; }
+  .search-lock p { font-size: 12.5px; color: #55556a; line-height: 1.55; }
+  .search-lock .lk-btn { flex: none; background: #6257e8; color: #fff; font-weight: 700; font-size: 13px; padding: 9px 14px; border-radius: 999px; text-decoration: none; white-space: nowrap; }
+  @media (max-width: 480px) { .search-lock { flex-wrap: wrap; } .search-lock .lk-btn { margin-left: auto; } }
   .gen-progress { background: #fff; border: 1px solid #dcd9ff; border-radius: 14px; padding: 13px 14px; box-shadow: 0 4px 16px rgba(98,87,232,.10); }
   .gen-head { display: flex; align-items: center; gap: 9px; color: #22252a; font-size: 14px; }
   .gen-stage { font-weight: 700; }
@@ -280,12 +302,32 @@
   </div>
   <p>YouTube埋め込み＋日英字幕で学ぶ英語学習サービスです。字幕と翻訳は自動生成のため、誤りを含む場合があります</p>
   <div id="trial-ui">
-  <div class="trial-row"><span class="trial-badge" id="plan-badge">無料プラン</span><span class="trial-left" id="trial-left"></span></div>
-    <a class="apply-big" href="https://roomofsabichan.github.io/mj-files/confirm.html">有料プランに申し込む</a>
+    <div class="plan-card">
+      <div class="plan-head"><span class="trial-badge" id="plan-badge">無料プラン</span><span class="trial-left" id="trial-left"></span></div>
+      <div class="plan-cols">
+        <div class="plan-col">
+          <div class="plan-col-t">今のプランでできること</div>
+          <ul>
+            <li>おすすめ動画の視聴</li>
+            <li>字幕・単語・クイズで学習</li>
+          </ul>
+        </div>
+        <div class="plan-col plan-col-paid">
+          <div class="plan-col-t">有料プランで増えること</div>
+          <ul>
+            <li>好きな動画を検索・URLで取り込み</li>
+            <li>月10本までレッスンを作成</li>
+          </ul>
+        </div>
+      </div>
+      <a class="plan-cta" href="https://roomofsabichan.github.io/mj-files/confirm.html">有料プランに申し込む（月額500円）</a>
+    </div>
   </div>
   <div id="member-ui" style="display:none">
-  <div class="trial-row"><span class="member-badge">会員プラン</span><span class="trial-left" id="member-left"></span></div>
-    <a class="apply-big" href="#" id="member-portal">プランを管理する（解約・カード変更）</a>
+    <div class="plan-card plan-card-member">
+      <div class="plan-head"><span class="member-badge">会員プラン</span><span class="trial-left" id="member-left"></span></div>
+      <a class="plan-manage" href="#" id="member-portal">プランを管理する（解約・カード変更）→</a>
+    </div>
   </div>
 </header>
 <main>
@@ -334,9 +376,12 @@
       <button id="btn-search">検索</button>
     </div>
     <div id="search-lock" class="search-lock" style="display:none">
-      <div class="lk-t">🔒 検索とURLの取り込みは有料プランの機能です</div>
-      <p>無料版では、あらかじめ用意したおすすめ動画だけが見られます。本会員は検索機能が使えます。好きな動画を検索したり、URLを貼り付けてレッスンにできます。</p>
-      <a href="https://roomofsabichan.github.io/mj-files/confirm.html">有料プランに申し込む</a>
+      <span class="lk-ic">🔒</span>
+      <div class="lk-body">
+        <div class="lk-t">検索とURLの取り込みは有料プランの機能です</div>
+        <p>無料プランではおすすめ動画のみ視聴できます。有料プラン（月額500円）では、好きな動画を検索したり、URLを貼り付けてレッスンにできます。</p>
+      </div>
+      <a class="lk-btn" href="https://roomofsabichan.github.io/mj-files/confirm.html">有料プランを見る</a>
     </div>
     <div id="search-status" class="search-status"></div>
     <div id="search-results"></div>
@@ -1453,7 +1498,8 @@ function applySearchGate() {
   const paid = isPaidAccess();
   const box = $('search-box'); const lock = $('search-lock');
   if (box) box.style.display = paid ? '' : 'none';
-  if (lock) lock.style.display = paid ? 'none' : 'block';
+  // '' (not 'block') so the .search-lock class layout (flex) applies.
+  if (lock) lock.style.display = paid ? 'none' : '';
   if (!paid) { const res = $('search-results'); if (res) res.innerHTML = ''; }
 }
 function renderAccountUI() {
