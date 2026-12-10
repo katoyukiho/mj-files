@@ -144,6 +144,11 @@
   header.top .head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
   .player-sticky { position: sticky; top: 0; z-index: 20; background: #17171f; }
   .player-wrap { position: relative; width: 100%; padding-top: 56.25%; background: #000; }
+  /* PCなど横に広い画面では動画が縦に大きくなりすぎ、字幕の表示領域が
+     上下の固定バーに挟まれて消えてしまうため、動画の高さを制限する */
+  @media (min-width: 700px) {
+    .player-wrap { max-width: min(720px, calc(50vh * 16 / 9)); margin: 0 auto; }
+  }
   .player-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; }
   .p-toggles { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px 2px; }
   .p-toggles button { padding: 6px 11px; font-size: 12.5px; border: 1px solid #3a3a48; background: #1e1e28; color: #c9ccd4; border-radius: 999px; cursor: pointer; }
@@ -1089,6 +1094,7 @@ function renderLines() {
     if (isJa) {
       mainHtml = esc(ln.en || '');
       subText = ln.ja || '';
+      if (!mainHtml && subText) { mainHtml = esc(subText); subText = ''; }
     } else {
       mainHtml = lineWords(ln).map((m, wi) =>
         `<span class="w${m.kw ? ' kw' : ''}" data-w="${wi}" data-line="${i}">${esc(m.w)}</span>`).join(' ');
