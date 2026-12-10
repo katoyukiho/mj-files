@@ -664,8 +664,7 @@ function openCoursePicker(firstRun) {
   if (title) title.textContent = firstRun ? 'どの言語の動画で学びますか？' : 'コースを選ぶ';
   $('course-cards').innerHTML = COURSES.map(c =>
     `<button class="course-card ${c.code === learnLang ? 'on' : ''}" data-c="${c.code}">` +
-    `<div class="cc-t">${c.code === learnLang ? '✓ ' : ''}${c.name}の動画 <span class="arr">→</span> ${c.sub}字幕</div>` +
-    `<div class="cc-main">${esc(c.main)}</div><div class="cc-sub">${esc(c.tr)}</div></button>`).join('');
+    `<div class="cc-t">${c.code === learnLang ? '✓ ' : ''}${c.name}の動画 <span class="arr">→</span> ${c.sub}字幕</div></button>`).join('');
   document.querySelectorAll('#course-cards .course-card').forEach(b => b.onclick = () => {
     setCourse(b.dataset.c);
     $('course-modal').classList.add('hidden');
