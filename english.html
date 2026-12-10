@@ -240,9 +240,15 @@
   .search-box button:disabled { opacity: .62; cursor: wait; }
   .chips { display: flex; gap: 6px; margin-bottom: 12px; }
   .lang-row { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; flex-wrap: wrap; }
-  .lang-row .chips { margin-bottom: 0; }
+  .lang-row .chips { margin-bottom: 0; flex-wrap: wrap; }
   .lang-label { font-size: 13px; font-weight: 700; color: #3c4048; }
-  .chip { padding: 6px 13px; border: 1px solid #d5d5e4; background: #fff; color: #3c3c48; border-radius: 999px; font-size: 13px; cursor: pointer; }
+  .chip { padding: 6px 13px; border: 1px solid #d5d5e4; background: #fff; color: #3c3c48; border-radius: 999px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  /* スマホ幅では言語チップを2行（1行に2つ）に分けて、文字が
+     ボタンの中で途中で折れないようにする */
+  @media (max-width: 560px) {
+    .lang-row .chips { flex: 1 1 100%; }
+    .lang-row .chip { flex: 1 1 40%; text-align: center; }
+  }
   .chip.active { background: #6257e8; color: #fff; border-color: #6257e8; font-weight: 700; }
   .chip .nat { font-size: 11px; opacity: .72; margin-left: 4px; }
   .lang-note { font-size: 12px; color: #7c7c8e; margin: -2px 0 10px; }
