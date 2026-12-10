@@ -16,7 +16,9 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif; background: #f4f4f8; color: #22252a; line-height: 1.6; }
   header.top { padding: calc(18px + env(safe-area-inset-top, 0px)) 16px 8px; max-width: 860px; margin: 0 auto; }
-  header.top h1 { font-size: 20px; }
+  header.top h1 { font-size: 23px; font-weight: 900; letter-spacing: .02em; color: #3b32b8; display: flex; align-items: center; gap: 9px; }
+  .logo-mark { flex: none; width: 34px; height: 34px; border-radius: 11px; background: linear-gradient(135deg, #6257e8, #2ec4b6); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; box-shadow: 0 4px 10px rgba(98,87,232,.35); }
+  .logo-txt .accent { color: #0ca678; }
   header.top p { font-size: 12px; color: #7c7c8e; margin-top: 2px; }
   main { max-width: 860px; margin: 0 auto; padding: 0 16px 40px; }
   .tabs { display: flex; gap: 8px; margin: 10px 0 14px; }
@@ -358,7 +360,7 @@
 <body>
 <header class="top" id="top-head">
   <div class="head-row">
-    <h1>動画で英語</h1>
+    <h1><span class="logo-mark" aria-hidden="true">▶</span><span class="logo-txt">動画で<span class="accent">英語</span></span></h1>
     <div class="head-btns">
       <button class="tut-open" id="btn-account">ログイン</button>
       <button class="tut-open" id="btn-tutorial">使い方</button>
