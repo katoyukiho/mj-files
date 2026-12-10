@@ -15,21 +15,37 @@
   th, td { padding: 11px 6px; text-align: left; vertical-align: top; font-size: 14.5px; border-bottom: 1px solid #e3e1f2; }
   th { width: 36%; font-weight: 700; color: #6257e8; }
   .agree { display: flex; gap: 10px; align-items: flex-start; background: #f4f3fb; border-radius: 10px; padding: 14px 16px; font-size: 14.5px; margin-bottom: 20px; }
-  .agree input { width: 20px; height: 20px; margin-top: 3px; }
-  .btn { display: block; width: 100%; text-align: center; background: #b9b9c9; color: #fff; font-weight: 800; font-size: 16.5px; padding: 16px; border: none; border-radius: 999px; cursor: not-allowed; }
+  .agree input { width: 20px; height: 20px; margin-top: 3px; flex: none; }
+  .btn { display: block; width: 100%; text-align: center; background: #b9b9c9; color: #fff; font-weight: 800; font-size: 16.5px; padding: 16px; border: none; border-radius: 999px; cursor: not-allowed; font-family: inherit; }
   .btn.ready { background: #6257e8; cursor: pointer; }
-  .prep { background: #fff7e6; border: 1px solid #f0d48a; color: #6b5310; border-radius: 12px; padding: 12px 16px; font-size: 14px; font-weight: 700; text-align: center; margin-top: 16px; }
+  .btn.sub { background: #fff; color: #6257e8; border: 2px solid #6257e8; cursor: pointer; margin-top: 10px; }
   .note { font-size: 13px; color: #5d5d70; margin-top: 14px; }
   .back { display: inline-block; margin-top: 28px; color: #6257e8; font-weight: 700; text-decoration: none; }
   footer { margin-top: 36px; color: #5d5d70; font-size: 12.5px; }
   footer a { color: #6257e8; }
+  .acct { background: #f4f3fb; border: 1px solid #e3e1f2; border-radius: 12px; padding: 16px 18px; margin-bottom: 20px; font-size: 14.5px; }
+  .acct .a-title { font-weight: 800; margin-bottom: 6px; }
+  .tabs { display: flex; gap: 8px; margin: 12px 0 14px; }
+  .tabs button { flex: 1; padding: 9px; border-radius: 999px; border: 1.5px solid #d5d5e4; background: #fff; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; color: #5d5d70; }
+  .tabs button.on { background: #6257e8; border-color: #6257e8; color: #fff; }
+  .field { margin-bottom: 11px; }
+  .field label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+  .field input { width: 100%; padding: 10px 12px; border: 1.5px solid #d5d5e4; border-radius: 10px; font-size: 15px; font-family: inherit; }
+  .err { color: #d6336c; font-size: 13.5px; min-height: 1.4em; margin: 2px 0 6px; }
+  .mini { font-size: 12.5px; color: #7c7c8e; margin-top: 10px; line-height: 1.7; }
+  .warn { background: #fff7e6; border: 1px solid #f0d48a; color: #6b5310; border-radius: 12px; padding: 12px 16px; font-size: 14px; font-weight: 700; text-align: center; margin-bottom: 16px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>お申し込み内容の確認</h1>
   <p class="sub">有料プランへのお申し込み前に、以下の内容をご確認ください。</p>
+  <div id="cancelled" class="warn" style="display:none">決済手続きがキャンセルされました。お申し込みは完了していません。</div>
   <div class="box">
+    <div class="acct" id="acct">
+      <div class="a-title">アカウント</div>
+      <div id="acct-body">確認しています…</div>
+    </div>
     <table>
       <tr><th>プラン名・内容</th><td>「動画で英語」有料プラン。新規レッスン作成は月10本まで（1本40分まで）、その他の学習機能は制限なく利用できます。</td></tr>
       <tr><th>契約期間・更新</th><td>契約期間の定めはありません。解約のお手続きがない限り、毎月自動で更新される継続契約です。</td></tr>
@@ -40,17 +56,132 @@
       <tr><th>解約方法</th><td>ログイン後の「プラン・お支払いの管理」からいつでも解約できます。解約後も、その利用期間の最終日までご利用いただけます。日割り計算による返金は行いません。違約金はありません。</td></tr>
     </table>
     <label class="agree">
-      <input type="checkbox" id="agree" disabled>
+      <input type="checkbox" id="agree">
       <span><a href="https://roomofsabichan.github.io/mj-files/terms.html">利用規約</a>と<a href="https://roomofsabichan.github.io/mj-files/tokushoho.html">特定商取引法に基づく表記</a>を確認し、上記の内容（自動更新を含みます）に同意します。</span>
     </label>
     <button class="btn" id="pay" disabled>月額500円（税込）を支払って申し込む</button>
-    <p class="prep">現在、申し込み受付の準備中です。受付開始後、このボタンから決済画面へ進めるようになります。</p>
-    <p class="note">決済完了後は、領収書メール（Stripeから）と、次回更新日・解約方法を記載した申込み完了メールをお送りします。</p>
+    <button class="btn sub" id="portal" style="display:none">プランを管理する（解約・カード変更）</button>
+    <p class="note">決済が完了すると、Stripeから領収書メールが届きます。次回の更新日は、アプリ内のアカウント画面と「プラン・お支払いの管理」で確認できます。</p>
   </div>
   <a class="back" href="https://roomofsabichan.github.io/mj-files/english-intro.html">← 紹介ページに戻る</a>
   <footer>
     <p><a href="https://roomofsabichan.github.io/mj-files/tokushoho.html">特定商取引法に基づく表記</a> ／ <a href="https://roomofsabichan.github.io/mj-files/terms.html">利用規約</a> ／ <a href="https://roomofsabichan.github.io/mj-files/privacy.html">プライバシーポリシー</a> ／ <a href="https://roomofsabichan.github.io/mj-files/help.html">FAQ・お問い合わせ</a></p>
   </footer>
 </div>
+<script>
+const API_BASE = 'https://english-lesson-api.katoyukiho0131.workers.dev';
+const $ = id => document.getElementById(id);
+let ME = null;
+function token() { try { return localStorage.getItem('evp_session_token') || ''; } catch (e) { return ''; } }
+function setToken(t) { try { if (t) localStorage.setItem('evp_session_token', t); else localStorage.removeItem('evp_session_token'); } catch (e) {} }
+async function api(path, opts) {
+  const o = opts || {};
+  const headers = Object.assign({}, o.headers || {});
+  if (token()) headers['Authorization'] = 'Bearer ' + token();
+  const r = await fetch(API_BASE + path, Object.assign({}, o, { headers }));
+  let data = {};
+  try { data = await r.json(); } catch (e) {}
+  return { ok: r.ok, status: r.status, data };
+}
+function fmtDate(sec) { if (!sec) return ''; const d = new Date(sec * 1000); return (d.getMonth() + 1) + '月' + d.getDate() + '日'; }
+function render() {
+  const body = $('acct-body');
+  const pay = $('pay');
+  const portal = $('portal');
+  portal.style.display = 'none';
+  if (ME && ME.user) {
+    if (ME.paid) {
+      body.innerHTML = 'ログイン中：' + ME.user.login_id + '<br>すでに有料プランをご利用中です' + (ME.current_period_end ? '（次回更新：' + fmtDate(ME.current_period_end) + '）' : '') + '。';
+      pay.disabled = true; pay.classList.remove('ready'); pay.textContent = 'ご利用中のプランです';
+      portal.style.display = 'block';
+    } else {
+      body.innerHTML = 'ログイン中：' + ME.user.login_id + '<br>このアカウントで有料プランに申し込みます。';
+      updatePay();
+    }
+  } else {
+    body.innerHTML =
+      'お申し込みにはアカウントが必要です。アカウントの作成は、このお申し込み手続きの一部として行います（まだアカウントをお持ちでない方は「新規登録」から作成してください）。' +
+      '<div class="tabs"><button id="tab-login" class="on">ログイン</button><button id="tab-register">新規登録</button></div>' +
+      '<div id="form-login">' +
+      '<div class="field"><label>ログインID（またはメールアドレス）</label><input id="f-login-id" type="text" autocomplete="username"></div>' +
+      '<div class="field"><label>パスワード</label><input id="f-login-pass" type="password" autocomplete="current-password"></div>' +
+      '<div class="err" id="err-login"></div>' +
+      '<button class="btn ready" id="do-login">ログイン</button>' +
+      '</div>' +
+      '<div id="form-register" style="display:none">' +
+      '<div class="field"><label>ログインID（4〜32文字の英数字、_、-、.）</label><input id="f-reg-id" type="text" autocomplete="username"></div>' +
+      '<div class="field"><label>メールアドレス</label><input id="f-reg-email" type="email" autocomplete="email"></div>' +
+      '<div class="field"><label>パスワード（8文字以上）</label><input id="f-reg-pass" type="password" autocomplete="new-password"></div>' +
+      '<div class="err" id="err-register"></div>' +
+      '<button class="btn ready" id="do-register">登録する</button>' +
+      '<p class="mini">アカウントを作成すると、この後のお支払い手続きに進みます。作成したアカウントには、レッスン一覧・学習記録・保存した単語が保存され、別の端末でも引き継げます。</p>' +
+      '</div>' +
+      '<p class="mini">パスワードを忘れた場合は、sabisaba@muse.ai までメールでご連絡ください。</p>';
+    pay.disabled = true; pay.classList.remove('ready');
+    $('tab-login').onclick = () => switchTab(false);
+    $('tab-register').onclick = () => switchTab(true);
+    $('do-login').onclick = () => submitAuth(false);
+    $('do-register').onclick = () => submitAuth(true);
+  }
+}
+function switchTab(reg) {
+  $('tab-login').classList.toggle('on', !reg);
+  $('tab-register').classList.toggle('on', reg);
+  $('form-login').style.display = reg ? 'none' : 'block';
+  $('form-register').style.display = reg ? 'block' : 'none';
+}
+async function submitAuth(reg) {
+  const err = $(reg ? 'err-register' : 'err-login');
+  err.textContent = '';
+  const payload = reg
+    ? { loginId: $('f-reg-id').value.trim(), email: $('f-reg-email').value.trim(), password: $('f-reg-pass').value }
+    : { loginId: $('f-login-id').value.trim(), password: $('f-login-pass').value };
+  try {
+    const res = await api(reg ? '/auth/register' : '/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    if (!res.ok || !res.data.token) { err.textContent = res.data.error || '処理に失敗しました。'; return; }
+    setToken(res.data.token);
+    ME = res.data;
+    render();
+  } catch (e) { err.textContent = '通信に失敗しました。少し待ってからもう一度お試しください。'; }
+}
+function updatePay() {
+  const pay = $('pay');
+  const ready = !!(ME && ME.user && !ME.paid && $('agree').checked);
+  pay.disabled = !ready;
+  pay.classList.toggle('ready', ready);
+}
+$('agree').addEventListener('change', updatePay);
+$('pay').onclick = async () => {
+  if (!ME) return;
+  const pay = $('pay');
+  pay.disabled = true; pay.textContent = '決済画面へ進んでいます…';
+  try {
+    const res = await api('/billing/checkout', { method: 'POST' });
+    if (res.ok && res.data.url) { location.href = res.data.url; return; }
+    alert(res.data.error || '決済画面を開けませんでした。');
+    pay.textContent = '月額500円（税込）を支払って申し込む';
+    updatePay();
+  } catch (e) {
+    alert('通信に失敗しました。少し待ってからもう一度お試しください。');
+    pay.textContent = '月額500円（税込）を支払って申し込む';
+    updatePay();
+  }
+};
+$('portal').onclick = async () => {
+  try {
+    const res = await api('/billing/portal', { method: 'POST' });
+    if (res.ok && res.data.url) { location.href = res.data.url; return; }
+    alert(res.data.error || 'プラン管理ページを開けませんでした。');
+  } catch (e) { alert('通信に失敗しました。'); }
+};
+(async () => {
+  if (new URLSearchParams(location.search).get('checkout') === 'cancelled') $('cancelled').style.display = 'block';
+  if (token()) {
+    const res = await api('/auth/me');
+    if (res.ok) ME = res.data; else if (res.status === 401) setToken('');
+  }
+  render();
+})();
+</script>
 </body>
 </html>

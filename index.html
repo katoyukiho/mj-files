@@ -103,6 +103,17 @@
   .tut-prev { background: #fff; border: 1.5px solid #d9d9e4; color: #44454f; }
   .tut-next { background: #6257e8; border: none; color: #fff; }
   .tut-open { background: #fff; border: 1.5px solid #6257e8; color: #6257e8; font-weight: 700; font-size: 13px; padding: 6px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+  .head-btns { display: flex; gap: 8px; flex: none; }
+  .auth-field { margin-bottom: 12px; }
+  .auth-field label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 5px; }
+  .auth-field input { width: 100%; padding: 11px 12px; border: 1.5px solid #d5d5e4; border-radius: 10px; font-size: 15px; font-family: inherit; }
+  .auth-error { color: #d6336c; font-size: 13.5px; min-height: 1.4em; margin: 4px 0 8px; }
+  .auth-submit { width: 100%; padding: 13px; border: none; border-radius: 999px; background: #6257e8; color: #fff; font-size: 16px; font-weight: 800; cursor: pointer; font-family: inherit; box-shadow: 0 4px 0 #453bb0; }
+  .auth-submit:active { transform: translateY(2px); box-shadow: 0 2px 0 #453bb0; }
+  .auth-note { font-size: 12.5px; color: #7c7c8e; margin-top: 12px; line-height: 1.7; }
+  .auth-close { width: 100%; margin-top: 10px; padding: 10px; border: none; background: none; color: #5d5d70; font-size: 14px; cursor: pointer; font-family: inherit; }
+  .auth-info { font-size: 14.5px; line-height: 1.9; margin-bottom: 14px; }
+  .auth-sub-btn { width: 100%; padding: 12px; margin-top: 8px; border-radius: 999px; border: 1.5px solid #6257e8; background: #fff; color: #6257e8; font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; }
   .trial-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
   .trial-badge { background: #ffcf3f; color: #22252a; font-weight: 800; font-size: 14.5px; padding: 7px 16px; border-radius: 999px; white-space: nowrap; box-shadow: 0 3px 0 #d9a90f; letter-spacing: .04em; }
   .member-badge { background: #2ec4b6; color: #fff; font-weight: 800; font-size: 14.5px; padding: 7px 16px; border-radius: 999px; white-space: nowrap; box-shadow: 0 3px 0 #1d9484; letter-spacing: .04em; }
@@ -161,6 +172,11 @@
   .search-box input { flex: 1; padding: 12px 14px; border: 1px solid #d5d5e4; border-radius: 12px; font-size: 15px; background: #fff; }
   .search-box button { padding: 12px 18px; border: none; border-radius: 12px; background: #6257e8; color: #fff; font-weight: 700; font-size: 15px; cursor: pointer; }
   .search-status { font-size: 13px; color: #7c7c8e; margin-bottom: 10px; min-height: 16px; }
+  .search-lock { background: #fff8e1; border: 1.5px solid #ffcf3f; border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+  .search-lock .lk-t { font-weight: 800; font-size: 15.5px; margin-bottom: 6px; }
+  .search-lock p { font-size: 13.5px; color: #44454f; margin-bottom: 12px; }
+  .search-lock a { display: block; text-align: center; background: #6257e8; color: #fff; font-weight: 800; font-size: 15.5px; padding: 12px 18px; border-radius: 999px; text-decoration: none; box-shadow: 0 4px 0 #453bb0; }
+  .search-lock a:active { transform: translateY(2px); box-shadow: 0 2px 0 #453bb0; }
   .gen-progress { background: #fff; border: 1px solid #dcd9ff; border-radius: 14px; padding: 13px 14px; box-shadow: 0 4px 16px rgba(98,87,232,.10); }
   .gen-head { display: flex; align-items: center; gap: 9px; color: #22252a; font-size: 14px; }
   .gen-stage { font-weight: 700; }
@@ -257,15 +273,18 @@
 <header class="top" id="top-head">
   <div class="head-row">
     <h1>動画で英語</h1>
-    <button class="tut-open" id="btn-tutorial">使い方</button>
+    <div class="head-btns">
+      <button class="tut-open" id="btn-account">ログイン</button>
+      <button class="tut-open" id="btn-tutorial">使い方</button>
+    </div>
   </div>
   <p>YouTube埋め込み＋日英字幕で学ぶ英語学習サービスです。字幕と翻訳は自動生成のため、誤りを含む場合があります</p>
   <div id="trial-ui">
-  <div class="trial-row"><span class="trial-badge">お試し版</span><span class="trial-left" id="trial-left"></span></div>
-    <a class="apply-big" href="https://docs.google.com/forms/d/e/1FAIpQLScBzVjJSZiZQJ0l93kfxNZaaLVUh2gOb6bWGU3yHiz8i3dkLg/viewform" target="_blank" rel="noopener">先行募集に申し込む</a>
+  <div class="trial-row"><span class="trial-badge" id="plan-badge">無料プラン</span><span class="trial-left" id="trial-left"></span></div>
+    <a class="apply-big" href="https://roomofsabichan.github.io/mj-files/confirm.html">有料プランに申し込む</a>
   </div>
   <div id="member-ui" style="display:none">
-  <div class="trial-row"><span class="member-badge">会員プラン</span><span class="trial-left">今月あと10本作れます（1月9日まで）</span></div>
+  <div class="trial-row"><span class="member-badge">会員プラン</span><span class="trial-left" id="member-left"></span></div>
     <a class="apply-big" href="#" id="member-portal">プランを管理する（解約・カード変更）</a>
   </div>
 </header>
@@ -310,9 +329,14 @@
     <div class="lang-row"><span class="lang-label">学ぶ言語</span><span class="chips" id="lang-chips"></span></div>
     <div class="lang-note">選んだ言語の字幕でレッスンを作ります。おすすめ動画も切り替わります。</div>
     <div class="ja-row"><button id="btn-ja-mode" class="ja-mode-btn">日本語の動画で学ぶ（英語字幕つき）</button></div>
-    <div class="search-box">
+    <div class="search-box" id="search-box">
       <input id="search-input" type="text" placeholder="YouTubeで検索、または動画URLを貼り付け">
       <button id="btn-search">検索</button>
+    </div>
+    <div id="search-lock" class="search-lock" style="display:none">
+      <div class="lk-t">🔒 検索とURLの取り込みは有料プランの機能です</div>
+      <p>無料版では、あらかじめ用意したおすすめ動画だけが見られます。本会員は検索機能が使えます。好きな動画を検索したり、URLを貼り付けてレッスンにできます。</p>
+      <a href="https://roomofsabichan.github.io/mj-files/confirm.html">有料プランに申し込む</a>
     </div>
     <div id="search-status" class="search-status"></div>
     <div id="search-results"></div>
@@ -389,7 +413,7 @@
     <div class="tut-card">
       <div class="tut-step on">
         <div class="tut-title">動画がそのままレッスンになります</div>
-        <div class="tut-body">おすすめ動画、サービス内の検索、YouTubeのURL貼り付けで、字幕のある動画をレッスンにできます。まず一覧から1本開いてみてください。</div>
+        <div class="tut-body">おすすめ動画から、字幕のある動画をレッスンにできます。有料プランでは、サービス内の検索やYouTubeのURL貼り付けでも作れます。まず一覧から1本開いてみてください。</div>
       </div>
       <div class="tut-step">
         <div class="tut-title">字幕の見方</div>
@@ -411,6 +435,28 @@
           <button class="tut-next" id="tut-next">次へ</button>
         </div>
       </div>
+    </div>
+  </div>
+  <div id="auth-modal" class="tut hidden">
+    <div class="tut-card">
+      <div id="auth-forms">
+        <div id="auth-login-form">
+          <div class="auth-field"><label for="auth-login-id">ログインID（またはメールアドレス）</label><input id="auth-login-id" type="text" autocomplete="username"></div>
+          <div class="auth-field"><label for="auth-login-pass">パスワード</label><input id="auth-login-pass" type="password" autocomplete="current-password"></div>
+          <div class="auth-error" id="auth-login-error"></div>
+          <button class="auth-submit" id="auth-login-submit">ログイン</button>
+          <p class="auth-note">パスワードを忘れた場合は、sabisaba@muse.ai までメールでご連絡ください。本人確認のうえ、再設定をご案内します。</p>
+          <p class="auth-note">アカウントは有料プランのお申し込み時に作成されます。まだお申し込みでない方は、下のボタンからお手続きください。</p>
+          <button class="auth-sub-btn" id="auth-to-apply">有料プランに申し込む</button>
+        </div>
+      </div>
+      <div id="auth-account" style="display:none">
+        <div class="auth-info" id="auth-account-info"></div>
+        <button class="auth-submit" id="auth-apply" style="display:none">有料プランに申し込む</button>
+        <button class="auth-sub-btn" id="auth-portal" style="display:none">プランを管理する（解約・カード変更）</button>
+        <button class="auth-sub-btn" id="auth-logout">ログアウト</button>
+      </div>
+      <button class="auth-close" id="auth-close">閉じる</button>
     </div>
   </div>
   <div id="sheet-wrap" class="sheet-wrap hidden">
@@ -1362,6 +1408,187 @@ function onYouTubeIframeAPIReady() {
 
 /* ---------- search & import (production) ---------- */
 const API_BASE = 'https://english-lesson-api.katoyukiho0131.workers.dev';
+
+/* ---------- accounts, billing & server-side user data ---------- */
+const SYNC_KEYS = ['evp_imported', 'evp_saved', 'evp_words', 'evp_prog', 'evp_quiz', 'evp_units', 'evp_edits', 'evp_days', 'evp_time', 'evp_goal_min', 'evp_focus', 'evp_learn_lang'];
+let ME = null;
+function sessionToken() { try { return localStorage.getItem('evp_session_token') || ''; } catch (e) { return ''; } }
+function setSessionToken(t) { try { if (t) localStorage.setItem('evp_session_token', t); else localStorage.removeItem('evp_session_token'); } catch (e) {} }
+function trialId() {
+  let id = '';
+  try {
+    id = localStorage.getItem('evp_trial_id') || '';
+    if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2)); localStorage.setItem('evp_trial_id', id); }
+  } catch (e) {}
+  return id;
+}
+trialId();
+function apiHeaders(extra) {
+  const h = Object.assign({}, extra || {});
+  const t = sessionToken(); if (t) h['Authorization'] = 'Bearer ' + t;
+  const tid = trialId(); if (tid) h['X-Trial-Id'] = tid;
+  return h;
+}
+async function apiJson(path, opts) {
+  const o = opts || {};
+  const r = await fetch(API_BASE + path, Object.assign({}, o, { headers: apiHeaders(o.headers || {}) }));
+  let data = {};
+  try { data = await r.json(); } catch (e) {}
+  return { ok: r.ok, status: r.status, data };
+}
+function fmtDate(sec) { if (!sec) return ''; const d = new Date(sec * 1000); return (d.getMonth() + 1) + '月' + d.getDate() + '日'; }
+function isPaidAccess() {
+  if (ME && ME.paid) return true;
+  // IS_MEMBER_PREVIEW is declared later in this script; guard against the
+  // temporal dead zone when renderAccountUI runs before that declaration.
+  try { return typeof IS_MEMBER_PREVIEW !== 'undefined' && !!IS_MEMBER_PREVIEW; } catch (e) { return false; }
+}
+function isPickVideo(videoId) {
+  return Object.keys(PICKS).some(k => (PICKS[k] || []).some(p => p.v === videoId));
+}
+// Free plan: search box is replaced by a lock notice that leads to the
+// application page. Paid members (and the member preview) keep the
+// search box. Recommended videos stay visible and openable either way.
+function applySearchGate() {
+  const paid = isPaidAccess();
+  const box = $('search-box'); const lock = $('search-lock');
+  if (box) box.style.display = paid ? '' : 'none';
+  if (lock) lock.style.display = paid ? 'none' : 'block';
+  if (!paid) { const res = $('search-results'); if (res) res.innerHTML = ''; }
+}
+function renderAccountUI() {
+  const btn = $('btn-account');
+  const trial = $('trial-ui'); const member = $('member-ui');
+  if (ME && ME.user) {
+    if (btn) btn.textContent = ME.user.login_id;
+    if (ME.paid) {
+      if (trial) trial.style.display = 'none';
+      if (member) member.style.display = 'block';
+      const ml = $('member-left');
+      if (ml) ml.textContent = '今月あと' + ME.creations_remaining + '本作れます' + (ME.current_period_end ? '（' + fmtDate(ME.current_period_end) + 'まで）' : '') + (ME.cancel_at_period_end ? ' ※解約予約済み' : '');
+    } else {
+      if (member) member.style.display = 'none';
+      if (trial) trial.style.display = 'block';
+      const badge = $('plan-badge'); if (badge) badge.textContent = 'プラン未加入';
+      const tl = $('trial-left'); if (tl) tl.textContent = '有効なプランがありません。申込で検索などが使えます';
+    }
+  } else {
+    if (btn) btn.textContent = 'ログイン';
+    if (member) member.style.display = 'none';
+    if (trial) trial.style.display = 'block';
+    const badge = $('plan-badge'); if (badge) badge.textContent = '無料プラン';
+    renderTrialLeft();
+  }
+  renderAuthAccount();
+  applySearchGate();
+}
+async function refreshMe() {
+  if (!sessionToken()) { ME = null; renderAccountUI(); return null; }
+  try {
+    const res = await apiJson('/auth/me');
+    if (res.ok) ME = res.data;
+    else { ME = null; if (res.status === 401) setSessionToken(''); }
+  } catch (e) { /* keep current state on network errors */ }
+  renderAccountUI();
+  return ME;
+}
+const _storeSetOrig = store.set.bind(store);
+let _syncTimer = null;
+function pushUserData() {
+  if (!sessionToken()) return;
+  const data = {};
+  SYNC_KEYS.forEach(k => { const v = store.get(k, undefined); if (v !== undefined) data[k] = v; });
+  apiJson('/user-data', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data }) }).catch(() => {});
+}
+store.set = function (k, v) {
+  _storeSetOrig(k, v);
+  if (sessionToken() && SYNC_KEYS.indexOf(k) >= 0) {
+    if (_syncTimer) clearTimeout(_syncTimer);
+    _syncTimer = setTimeout(pushUserData, 1500);
+  }
+};
+async function pullUserData() {
+  const res = await apiJson('/user-data');
+  if (!res.ok || !res.data || !res.data.data) return false;
+  const keys = Object.keys(res.data.data);
+  if (!keys.length) return false;
+  keys.forEach(k => { if (SYNC_KEYS.indexOf(k) >= 0) _storeSetOrig(k, res.data.data[k]); });
+  return true;
+}
+function renderAuthAccount() {
+  const forms = $('auth-forms'); const acct = $('auth-account');
+  if (!forms || !acct) return;
+  if (ME && ME.user) {
+    forms.style.display = 'none'; acct.style.display = 'block';
+    const info = $('auth-account-info');
+    if (info) info.innerHTML = 'ログインID：' + esc(ME.user.login_id) + '<br>メールアドレス：' + esc(ME.user.email) + '<br>' + (ME.paid
+      ? '有料プラン（月額500円）' + (ME.current_period_end ? '（次回更新：' + fmtDate(ME.current_period_end) + '）' : '') + '<br>今月の作成可能数：あと' + ME.creations_remaining + '本'
+      : '有効なプランがありません。<br>有料プランに申し込むと検索機能が使え、利用期間ごとに10本までレッスンを作れます');
+    const apply = $('auth-apply'); if (apply) apply.style.display = ME.paid ? 'none' : 'block';
+    const portal = $('auth-portal'); if (portal) portal.style.display = ME.subscription ? 'block' : 'none';
+  } else {
+    forms.style.display = 'block'; acct.style.display = 'none';
+  }
+}
+function openAuth() { renderAuthAccount(); const m = $('auth-modal'); if (m) m.classList.remove('hidden'); }
+function closeAuth() { const m = $('auth-modal'); if (m) m.classList.add('hidden'); }
+async function submitAuth() {
+  // Login only. Accounts are created as part of the paid-plan application
+  // on confirm.html, so there is no registration form in this modal.
+  const errEl = $('auth-login-error');
+  const btn = $('auth-login-submit');
+  if (errEl) errEl.textContent = '';
+  const body = { loginId: $('auth-login-id').value.trim(), password: $('auth-login-pass').value };
+  btn.disabled = true;
+  try {
+    const res = await apiJson('/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!res.ok || !res.data.token) { if (errEl) errEl.textContent = res.data.error || '処理に失敗しました。'; btn.disabled = false; return; }
+    setSessionToken(res.data.token);
+    ME = res.data;
+    const had = await pullUserData();
+    if (had) { location.reload(); return; }
+    pushUserData();
+    renderAccountUI();
+    btn.disabled = false;
+    showToast('ログインしました');
+  } catch (e) {
+    if (errEl) errEl.textContent = '通信に失敗しました。少し待ってからもう一度お試しください。';
+    btn.disabled = false;
+  }
+}
+async function openPortal() {
+  try {
+    const res = await apiJson('/billing/portal', { method: 'POST' });
+    if (res.ok && res.data.url) { location.href = res.data.url; return; }
+    showToast(res.data.error || 'プラン管理ページを開けませんでした。');
+  } catch (e) { showToast('通信に失敗しました。'); }
+}
+if ($('btn-account')) $('btn-account').onclick = openAuth;
+if ($('auth-close')) $('auth-close').onclick = closeAuth;
+if ($('auth-modal')) $('auth-modal').addEventListener('click', e => { if (e.target === $('auth-modal')) closeAuth(); });
+if ($('auth-login-submit')) $('auth-login-submit').onclick = () => submitAuth();
+if ($('auth-to-apply')) $('auth-to-apply').onclick = () => { location.href = 'https://roomofsabichan.github.io/mj-files/confirm.html'; };
+if ($('auth-logout')) $('auth-logout').onclick = async () => {
+  try { await apiJson('/auth/logout', { method: 'POST' }); } catch (e) {}
+  setSessionToken(''); ME = null; renderAccountUI(); showToast('ログアウトしました');
+};
+if ($('auth-apply')) $('auth-apply').onclick = () => { location.href = 'https://roomofsabichan.github.io/mj-files/confirm.html'; };
+if ($('auth-portal')) $('auth-portal').onclick = openPortal;
+if ($('member-portal')) $('member-portal').addEventListener('click', e => {
+  e.preventDefault();
+  if (typeof IS_MEMBER_PREVIEW !== 'undefined' && IS_MEMBER_PREVIEW) return;
+  if (ME && ME.paid) openPortal(); else openAuth();
+});
+(async () => {
+  const params = new URLSearchParams(location.search);
+  await refreshMe();
+  if (params.get('checkout') === 'success') {
+    showToast('お申し込みを受け付けました。反映を確認しています…');
+    for (let i = 0; i < 10 && !(ME && ME.paid); i++) { await new Promise(r => setTimeout(r, 3000)); await refreshMe(); }
+    showToast(ME && ME.paid ? '有料プランが有効になりました' : '反映に少し時間がかかっています。しばらくしてから開き直してください。');
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  }
+})();
 function extractVideoId(s) {
   s = (s || '').trim();
   const m = s.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
@@ -1433,7 +1660,7 @@ function completeGenerationProgress() {
 const GEN_LIMIT = 3;
 function genKey() { return 'evp_gen_trial'; }
 function genCount() { return store.get(genKey(), 0); }
-function renderTrialLeft() { const el = $('trial-left'); if (el) el.textContent = '新規レッスンの作成はあと' + Math.max(0, GEN_LIMIT - genCount()) + '本まで'; }
+function renderTrialLeft() { const el = $('trial-left'); if (el) el.textContent = 'おすすめ動画のみ視聴できます'; }
 renderTrialLeft();
 // Member-version preview (?view=member): swaps the trial header for the
 // member header and lifts the trial creation cap. Preview only — real
@@ -1442,27 +1669,44 @@ const IS_MEMBER_PREVIEW = new URLSearchParams(location.search).get('view') === '
 if (IS_MEMBER_PREVIEW) {
   const t = $('trial-ui'); if (t) t.style.display = 'none';
   const m = $('member-ui'); if (m) m.style.display = 'block';
+  applySearchGate();
   const p = $('member-portal'); if (p) p.addEventListener('click', e => { e.preventDefault(); alert('プレビューです。本番ではここから解約やカード変更の画面が開きます。'); });
 }
 async function importLesson(videoId, activeButton, knownTitle) {
   if (generationInProgress) return;
   const existing = LESSONS.find(l => l.videoId === videoId);
   if (existing) { setStatus(''); openDetail(existing); return; }
-  if (!IS_MEMBER_PREVIEW && genCount() >= GEN_LIMIT) { setStatus('無料で試せるレッスン作成は' + GEN_LIMIT + '本までです。先行募集にお申し込みいただくと、開始後に月10本まで作れるようになります。'); return; }
+  if (!isPaidAccess()) {
+    // Free plan: only the pre-selected recommended videos can be opened.
+    // Search and URL import are paid-plan features, so any other video
+    // leads to the application page instead of generating a lesson.
+    if (!isPickVideo(videoId)) {
+      setStatus('検索とURLでの取り込みは有料プランの機能です。本会員は検索機能が使えます。');
+      const lock = $('search-lock');
+      if (lock) lock.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    // Recommended videos stay openable. The server-side creation count
+    // remains as a backstop for cache-miss regenerations.
+  } else if (!IS_MEMBER_PREVIEW && ME && ME.creations_remaining <= 0) {
+    setStatus('この課金期間のレッスン作成上限（10本）に達しました。');
+    return;
+  }
   startGenerationProgress(activeButton || null);
   // The player opens only after the lesson is fully built (user
   // decision 2026-12-09): no stub player, no mid-generation playback.
   try {
-    const r = await fetch(API_BASE + '/lesson?videoId=' + encodeURIComponent(videoId) + '&lang=' + encodeURIComponent(learnLang));
+    const r = await fetch(API_BASE + '/lesson?videoId=' + encodeURIComponent(videoId) + '&lang=' + encodeURIComponent(learnLang), { headers: apiHeaders() });
     const data = await r.json();
     if (!r.ok || !data.lesson) {
       stopGenerationProgress();
+      if (r.status === 401) { setSessionToken(''); ME = null; renderAccountUI(); }
       setStatus(data.error || 'レッスンを作れませんでした。');
       return;
     }
     LESSONS.push(data.lesson);
     persistImported(data.lesson);
-    if (!data.cached) { store.set(genKey(), genCount() + 1); renderTrialLeft(); }
+    if (!data.cached) { if (ME) { refreshMe(); } else { store.set(genKey(), genCount() + 1); renderTrialLeft(); } }
     renderChips(); renderList();
     completeGenerationProgress();
     await new Promise(resolve => setTimeout(resolve, 500));
@@ -1475,6 +1719,7 @@ async function importLesson(videoId, activeButton, knownTitle) {
   }
 }
 async function doSearch() {
+  if (!isPaidAccess()) { setStatus('検索は有料プランの機能です。本会員は検索機能が使えます。'); return; }
   const q = $('search-input').value;
   const vid = extractVideoId(q);
   if (vid) { importLesson(vid); return; }
@@ -1482,7 +1727,7 @@ async function doSearch() {
   setStatus('検索しています…');
   $('search-results').innerHTML = '';
   try {
-    const r = await fetch(API_BASE + '/search?q=' + encodeURIComponent(q));
+    const r = await fetch(API_BASE + '/search?q=' + encodeURIComponent(q), { headers: apiHeaders() });
     const data = await r.json();
     if (!r.ok || !data.results) { setStatus(data.error || '検索に失敗しました。'); return; }
     setStatus(data.results.length ? '' : '見つかりませんでした。チャンネル名だけでは見つからないことがあります。見たい動画をYouTubeで開いて、そのURLを貼ると取り込めます。');
