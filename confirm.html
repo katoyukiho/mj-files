@@ -6,46 +6,95 @@
 <title>お申し込み内容の確認｜動画で英語</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif; color: #22252a; background: #f4f3fb; line-height: 1.8; font-size: 15px; }
-  .wrap { max-width: 680px; margin: 0 auto; padding: 40px 20px 64px; }
-  h1 { font-size: 24px; margin-bottom: 8px; }
-  .sub { color: #5d5d70; font-size: 13.5px; margin-bottom: 28px; }
-  .box { background: #fff; border: 2px solid #6257e8; border-radius: 16px; padding: 28px 24px; }
-  table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
-  th, td { padding: 11px 6px; text-align: left; vertical-align: top; font-size: 14.5px; border-bottom: 1px solid #e3e1f2; }
-  th { width: 36%; font-weight: 700; color: #6257e8; }
-  .agree { display: flex; gap: 10px; align-items: flex-start; background: #f4f3fb; border-radius: 10px; padding: 14px 16px; font-size: 14.5px; margin-bottom: 20px; }
-  .agree input { width: 20px; height: 20px; margin-top: 3px; flex: none; }
-  .btn { display: block; width: 100%; text-align: center; background: #b9b9c9; color: #fff; font-weight: 800; font-size: 16.5px; padding: 16px; border: none; border-radius: 999px; cursor: not-allowed; font-family: inherit; }
+  body { font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif; color: #22252a; background: #f4f3fb; line-height: 1.75; font-size: 15px; }
+  .wrap { max-width: 680px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  .sub { color: #5d5d70; font-size: 13.5px; margin-bottom: 20px; }
+  .warn { background: #fff7e6; border: 1px solid #f0d48a; color: #6b5310; border-radius: 12px; padding: 12px 16px; font-size: 14px; font-weight: 700; text-align: center; margin-bottom: 16px; }
+
+  /* プラン概要カード */
+  .plan { background: linear-gradient(135deg, #6257e8, #7a6ff0); color: #fff; border-radius: 18px; padding: 22px 22px 18px; box-shadow: 0 6px 20px rgba(80, 70, 200, .25); }
+  .plan-name { font-size: 13px; font-weight: 700; letter-spacing: .04em; opacity: .92; }
+  .plan-price { display: flex; align-items: baseline; gap: 2px; margin: 2px 0 12px; }
+  .plan-price .amt { font-size: 42px; font-weight: 800; line-height: 1.1; }
+  .plan-price .per { font-size: 14px; font-weight: 700; }
+  .plan-feats { list-style: none; font-size: 14px; line-height: 1.6; }
+  .plan-feats li { padding: 3px 0 3px 26px; position: relative; }
+  .plan-feats li::before { content: "✓"; position: absolute; left: 2px; top: 3px; color: #7dedda; font-weight: 800; }
+  .plan-auto { font-size: 12.5px; opacity: .85; margin-top: 10px; }
+
+  /* ステップ見出しとカード */
+  .step { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 800; margin: 30px 0 12px; }
+  .step-no { width: 26px; height: 26px; border-radius: 50%; background: #6257e8; color: #fff; font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex: none; }
+  .card { background: #fff; border: 1px solid #e3e1f2; border-radius: 16px; padding: 20px; box-shadow: 0 2px 10px rgba(80, 70, 180, .05); }
+
+  /* アカウント欄 */
+  #acct-body { font-size: 14.5px; }
+  .tabs { display: flex; background: #eceaf6; border-radius: 999px; padding: 4px; gap: 4px; margin: 12px 0 16px; }
+  .tabs button { flex: 1; padding: 8px; border: none; border-radius: 999px; background: transparent; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; color: #6a6a7d; }
+  .tabs button.on { background: #fff; color: #6257e8; box-shadow: 0 1px 4px rgba(50, 40, 140, .18); }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12.5px; font-weight: 700; color: #4c4c5e; margin-bottom: 5px; }
+  .field input { width: 100%; padding: 11px 12px; border: 1.5px solid #d8d6ea; border-radius: 10px; font-size: 16px; font-family: inherit; background: #fff; }
+  .field input:focus { outline: none; border-color: #6257e8; box-shadow: 0 0 0 3px rgba(98, 87, 232, .15); }
+  .err { color: #d6336c; font-size: 13.5px; min-height: 1.4em; margin: 2px 0 6px; }
+  .mini { font-size: 12.5px; color: #7c7c8e; margin-top: 10px; line-height: 1.7; }
+
+  /* 特商法の表（定義リスト風） */
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 10px 2px; text-align: left; vertical-align: top; font-size: 13.5px; line-height: 1.65; border-bottom: 1px solid #eceaf5; }
+  tr:last-child th, tr:last-child td { border-bottom: none; }
+  th { width: 30%; font-weight: 700; color: #6257e8; }
+
+  /* 同意とボタン */
+  .agree { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.7; cursor: pointer; }
+  .agree input { width: 20px; height: 20px; margin-top: 2px; flex: none; accent-color: #6257e8; }
+  .btn { display: block; width: 100%; text-align: center; background: #c6c6d4; color: #fff; font-weight: 800; font-size: 16px; padding: 14px; border: none; border-radius: 999px; cursor: not-allowed; font-family: inherit; }
   .btn.ready { background: #6257e8; cursor: pointer; }
-  .btn.sub { background: #fff; color: #6257e8; border: 2px solid #6257e8; cursor: pointer; margin-top: 10px; }
-  .note { font-size: 13px; color: #5d5d70; margin-top: 14px; }
+  .btn.sub { background: #fff; color: #6257e8; border: 2px solid #6257e8; cursor: pointer; margin-top: 14px; }
+  .acct .btn { padding: 12px; font-size: 15px; cursor: pointer; }
+  .note { font-size: 12.5px; color: #5d5d70; margin-top: 12px; line-height: 1.7; }
+
+  /* 金額＋支払いボタン（モバイルでは下部固定） */
+  .paybar { display: flex; align-items: center; gap: 14px; background: #fff; border: 1px solid #e3e1f2; border-radius: 16px; padding: 14px 16px; margin-top: 14px; box-shadow: 0 2px 10px rgba(80, 70, 180, .05); }
+  .paybar-price { flex: none; font-size: 13px; color: #5d5d70; line-height: 1.3; }
+  .paybar-price .amt { font-size: 22px; font-weight: 800; color: #22252a; }
+  .paybar .btn { flex: 1; width: auto; }
+  @media (max-width: 640px) {
+    .paybar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; margin-top: 0; border: none; border-top: 1px solid #e3e1f2; border-radius: 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); box-shadow: 0 -4px 16px rgba(60, 50, 160, .10); }
+    body { padding-bottom: 88px; }
+  }
+
   .back { display: inline-block; margin-top: 28px; color: #6257e8; font-weight: 700; text-decoration: none; }
   footer { margin-top: 36px; color: #5d5d70; font-size: 12.5px; }
   footer a { color: #6257e8; }
-  .acct { background: #f4f3fb; border: 1px solid #e3e1f2; border-radius: 12px; padding: 16px 18px; margin-bottom: 20px; font-size: 14.5px; }
-  .acct .a-title { font-weight: 800; margin-bottom: 6px; }
-  .tabs { display: flex; gap: 8px; margin: 12px 0 14px; }
-  .tabs button { flex: 1; padding: 9px; border-radius: 999px; border: 1.5px solid #d5d5e4; background: #fff; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; color: #5d5d70; }
-  .tabs button.on { background: #6257e8; border-color: #6257e8; color: #fff; }
-  .field { margin-bottom: 11px; }
-  .field label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 4px; }
-  .field input { width: 100%; padding: 10px 12px; border: 1.5px solid #d5d5e4; border-radius: 10px; font-size: 15px; font-family: inherit; }
-  .err { color: #d6336c; font-size: 13.5px; min-height: 1.4em; margin: 2px 0 6px; }
-  .mini { font-size: 12.5px; color: #7c7c8e; margin-top: 10px; line-height: 1.7; }
-  .warn { background: #fff7e6; border: 1px solid #f0d48a; color: #6b5310; border-radius: 12px; padding: 12px 16px; font-size: 14px; font-weight: 700; text-align: center; margin-bottom: 16px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>お申し込み内容の確認</h1>
-  <p class="sub">有料プランへのお申し込み前に、以下の内容をご確認ください。</p>
+  <p class="sub">有料プランへのお申し込み前に、内容をご確認ください。</p>
   <div id="cancelled" class="warn" style="display:none">決済手続きがキャンセルされました。お申し込みは完了していません。</div>
-  <div class="box">
-    <div class="acct" id="acct">
-      <div class="a-title">アカウント</div>
-      <div id="acct-body">確認しています…</div>
-    </div>
+
+  <section class="plan">
+    <div class="plan-name">動画で英語（月額プラン）</div>
+    <div class="plan-price"><span class="amt">¥500</span><span class="per">/月（税込）</span></div>
+    <ul class="plan-feats">
+      <li>動画を検索してレッスンを作れる（URL貼り付けも可）</li>
+      <li>新規レッスン作成は月10本まで（1本40分まで）</li>
+      <li>クイズ・単語保存などの学習機能は制限なし</li>
+      <li>学習データはアカウントに保存され、端末を変えても引き継げる</li>
+    </ul>
+    <p class="plan-auto">毎月自動更新／解約はアプリ内からいつでもできます</p>
+  </section>
+
+  <h2 class="step"><span class="step-no">1</span>アカウント</h2>
+  <section class="card acct" id="acct">
+    <div id="acct-body">確認しています…</div>
+  </section>
+
+  <h2 class="step"><span class="step-no">2</span>お申し込み内容の確認</h2>
+  <section class="card">
     <table>
       <tr><th>プラン名・内容</th><td>「動画で英語」有料プラン。新規レッスン作成は月10本まで（1本40分まで）、その他の学習機能は制限なく利用できます。</td></tr>
       <tr><th>契約期間・更新</th><td>契約期間の定めはありません。解約のお手続きがない限り、毎月自動で更新される継続契約です。</td></tr>
@@ -55,14 +104,22 @@
       <tr><th>申込期限</th><td>申込期限はありません。いつでもお申し込みいただけます。</td></tr>
       <tr><th>解約方法</th><td>ログイン後の「プラン・お支払いの管理」からいつでも解約できます。解約後も、その利用期間の最終日までご利用いただけます。日割り計算による返金は行いません。違約金はありません。</td></tr>
     </table>
+  </section>
+
+  <h2 class="step"><span class="step-no">3</span>同意とお支払い</h2>
+  <section class="card">
     <label class="agree">
       <input type="checkbox" id="agree">
       <span><a href="https://roomofsabichan.github.io/mj-files/terms.html">利用規約</a>と<a href="https://roomofsabichan.github.io/mj-files/tokushoho.html">特定商取引法に基づく表記</a>を確認し、上記の内容（自動更新を含みます）に同意します。</span>
     </label>
-    <button class="btn" id="pay" disabled>月額500円（税込）を支払って申し込む</button>
     <button class="btn sub" id="portal" style="display:none">プランを管理する（解約・カード変更）</button>
     <p class="note">決済が完了すると、Stripeから領収書メールが届きます。次回の更新日は、アプリ内のアカウント画面と「プラン・お支払いの管理」で確認できます。</p>
+  </section>
+  <div class="paybar">
+    <div class="paybar-price">月額<br><span class="amt">¥500</span>（税込）</div>
+    <button class="btn" id="pay" disabled>申し込む</button>
   </div>
+
   <a class="back" href="https://roomofsabichan.github.io/mj-files/english-intro.html">← 紹介ページに戻る</a>
   <footer>
     <p><a href="https://roomofsabichan.github.io/mj-files/tokushoho.html">特定商取引法に基づく表記</a> ／ <a href="https://roomofsabichan.github.io/mj-files/terms.html">利用規約</a> ／ <a href="https://roomofsabichan.github.io/mj-files/privacy.html">プライバシーポリシー</a> ／ <a href="https://roomofsabichan.github.io/mj-files/help.html">FAQ・お問い合わせ</a></p>
@@ -100,7 +157,7 @@ function render() {
     }
   } else {
     body.innerHTML =
-      'お申し込みにはアカウントが必要です。アカウントの作成は、このお申し込み手続きの一部として行います（まだアカウントをお持ちでない方は「新規登録」から作成してください）。' +
+      'お申し込みにはアカウントが必要です（まだお持ちでない方は「新規登録」から作成してください）。' +
       '<div class="tabs"><button id="tab-login" class="on">ログイン</button><button id="tab-register">新規登録</button></div>' +
       '<div id="form-login">' +
       '<div class="field"><label>ログインID（またはメールアドレス）</label><input id="f-login-id" type="text" autocomplete="username"></div>' +
@@ -114,7 +171,7 @@ function render() {
       '<div class="field"><label>パスワード（8文字以上）</label><input id="f-reg-pass" type="password" autocomplete="new-password"></div>' +
       '<div class="err" id="err-register"></div>' +
       '<button class="btn ready" id="do-register">登録する</button>' +
-      '<p class="mini">アカウントを作成すると、この後のお支払い手続きに進みます。作成したアカウントには、レッスン一覧・学習記録・保存した単語が保存され、別の端末でも引き継げます。</p>' +
+      '<p class="mini">アカウントを作成すると、この後のお支払い手続きに進みます。学習データはアカウントに保存され、別の端末でも引き継げます。</p>' +
       '</div>' +
       '<p class="mini">パスワードを忘れた場合は、sabisaba@muse.ai までメールでご連絡ください。</p>';
     pay.disabled = true; pay.classList.remove('ready');
@@ -159,11 +216,11 @@ $('pay').onclick = async () => {
     const res = await api('/billing/checkout', { method: 'POST' });
     if (res.ok && res.data.url) { location.href = res.data.url; return; }
     alert(res.data.error || '決済画面を開けませんでした。');
-    pay.textContent = '月額500円（税込）を支払って申し込む';
+    pay.textContent = '申し込む';
     updatePay();
   } catch (e) {
     alert('通信に失敗しました。少し待ってからもう一度お試しください。');
-    pay.textContent = '月額500円（税込）を支払って申し込む';
+    pay.textContent = '申し込む';
     updatePay();
   }
 };
