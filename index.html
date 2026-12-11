@@ -1633,7 +1633,7 @@ function applySearchGate() {
   const box = $('search-box'); const lock = $('search-lock');
   if (box) box.style.display = paid ? '' : 'none';
   // '' (not 'block') so the .search-lock class layout (flex) applies.
-  if (lock) lock.style.display = paid ? 'none' : '';
+  if (lock) lock.style.display = 'none';
   if (!paid) { const res = $('search-results'); if (res) res.innerHTML = ''; }
 }
 function renderAccountUI() {
