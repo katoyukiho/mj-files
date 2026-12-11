@@ -2075,7 +2075,7 @@ async function importLesson(videoId, activeButton, knownTitle, opts) {
     // Recommended videos stay openable. The server-side creation count
     // remains as a backstop for cache-miss regenerations.
   } else if (!IS_MEMBER_PREVIEW && ME && ME.creations_remaining <= 0) {
-    setStatus('この課金期間のレッスン作成上限（10本）に達しました。');
+    setStatus('この課金期間のレッスン作成上限（10本）に達しました。' + (ME.current_period_end ? fmtDate(ME.current_period_end) + 'にリセットされます。' : ''));
     return;
   }
   startGenerationProgress(activeButton || null);
