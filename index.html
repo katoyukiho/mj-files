@@ -1435,6 +1435,8 @@ function streakDays() {
   while (daySet.has(dayStr(cur))) { streak++; cur.setDate(cur.getDate() - 1); }
   return streak;
 }
+const DAILY_QUOTES = [["Small steps every day.", "毎日の小さな一歩が、大きな力になります。"], ["Done is better than perfect.", "完璧より、まず終わらせることが大切です。"], ["You don't have to be great to start, but you have to start to be great.", "始めるのにすごい必要はない。すごくなるには始める必要がある。"], ["Practice makes progress.", "練習が上達を作ります。"], ["Mistakes are proof that you are trying.", "間違いは、挑戦している証拠です。"], ["A little progress each day adds up to big results.", "毎日の少しの前進が、大きな結果になります。"], ["Don't watch the clock; do what it does. Keep going.", "時計を見るな。時計のように進み続けよう。"], ["The best time to start was yesterday. The next best time is now.", "始めるのに一番いいのは昨日。次にいいのは今です。"], ["Believe you can and you're halfway there.", "できると信じれば、半分は達成しています。"], ["It always seems impossible until it's done.", "終わるまでは、いつも不可能に見えます。"], ["Your only limit is your mind.", "限界は、自分の心の中にだけあります。"], ["Success is the sum of small efforts, repeated daily.", "成功は、小さな努力を毎日繰り返した合計です。"], ["Don't be afraid to start over. It's a chance to build something better.", "やり直しを恐れるな。もっと良く作るチャンスです。"], ["Every expert was once a beginner.", "どんな達人も、最初は初心者でした。"], ["Progress, not perfection.", "目指すのは完璧ではなく、前進です。"], ["The secret of getting ahead is getting started.", "先へ進む秘訣は、始めることです。"], ["You are stronger than you think.", "あなたは思っているより強いです。"], ["One day or day one. You decide.", "「いつか」か「今日から」か。決めるのはあなたです。"], ["Hard work beats talent when talent doesn't work hard.", "才能が努力しないとき、努力が才能に勝ちます。"], ["Keep going. Everything you need will come to you.", "進み続けよう。必要なものは向こうから来ます。"], ["Dream big, start small, act now.", "大きく夢見て、小さく始めて、今動こう。"], ["Failure is not the opposite of success; it's part of success.", "失敗は成功の反対ではなく、成功の一部です。"], ["What you do today can improve all your tomorrows.", "今日の行動が、すべての明日を良くします。"], ["Learning is a treasure that will follow its owner everywhere.", "学びは、どこへでもついてくる宝物です。"], ["A language is not learned in a day, but every day.", "言葉は一日では身につかない。でも毎日で身につきます。"], ["Speak a new language so that the world will be a new world.", "新しい言葉を話せば、世界が新しく見えます。"], ["To have another language is to possess a second soul.", "もう一つの言葉を持つことは、もう一つの魂を持つことです。"], ["The limits of my language mean the limits of my world.", "言葉の限界は、世界の限界です。"], ["Change your thoughts and you change your world.", "考えを変えれば、世界が変わります。"], ["It is never too late to be what you might have been.", "なりたかった自分になるのに、遅すぎることはありません。"], ["Start where you are. Use what you have. Do what you can.", "今いる場所から、今あるもので、できることをしよう。"]];
+function dayOfYear() { const n = new Date(); return Math.floor((n - new Date(n.getFullYear(), 0, 0)) / 86400000); }
 function goalMin() { return store.get('evp_goal_min', 10); }
 function todaySec() { const t = store.get('evp_time', {}); return t[dayStr(new Date())] || 0; }
 function fmtStudy(sec) { return sec >= 60 ? Math.floor(sec / 60) + '分' : sec + '秒'; }
@@ -1447,7 +1449,8 @@ function renderGoal() {
   el.innerHTML = `<div class="g-title">今日の目標：${g}分${rem > 0 ? `（達成まで あと${rem}分）` : '（達成しました！）'}</div>` +
     `<div class="prog" style="height:8px"><div style="width:${pct}%"></div></div>` +
     `<div class="g-sub">今日の学習：${fmtStudy(sec)} ・ 連続学習：${streakDays()}日</div>` +
-    `<div class="g-sub">${g}分は約${g * 16}文です。1週間続けると約${g * 16 * 7}文になります。</div>`;
+    `<div class="g-sub">“${DAILY_QUOTES[dayOfYear() % DAILY_QUOTES.length][0]}”</div>` +
+    `<div class="g-sub">${DAILY_QUOTES[dayOfYear() % DAILY_QUOTES.length][1]}</div>`;
 }
 function renderRecord() {
   const studied = LESSONS.reduce((a, l) => a + ((prog[l.id] ?? -1) + 1), 0);
@@ -1651,7 +1654,7 @@ function renderAccountUI() {
     if (btn) btn.textContent = ME.user.login_id;
     if (ME.paid) {
       if (trial) trial.style.display = 'none';
-      if (member) member.style.display = 'block';
+      if (member) member.style.display = 'none';
       const ml = $('member-left');
       if (ml) ml.textContent = '今月あと' + ME.creations_remaining + '本作れます' + (ME.current_period_end ? '（' + fmtDate(ME.current_period_end) + 'まで）' : '') + (ME.cancel_at_period_end ? ' ※解約予約済み' : '');
     } else {
@@ -1809,6 +1812,7 @@ function renderSettings() {
     setRow('set-password', 'パスワードを変更') + '</div>' +
     '<div class="set-group">プラン・お支払い</div><div class="set-card">' +
     `<div class="set-row"><span>現在のプラン</span><span class="val">${esc(planVal)}</span></div>` +
+    (ME.paid ? `<div class="set-row"><span>今月あと作れる本数</span><span class="val">${ME.creations_remaining}本${ME.current_period_end ? '（' + fmtDate(ME.current_period_end) + 'まで）' : ''}${ME.cancel_at_period_end ? ' ※解約予約済み' : ''}</span></div>` : '') +
     (ME.paid || ME.subscription ? setRow('set-portal', 'お支払い方法・請求書') + setRow('set-cancel', '解約手続きへ') : setRow('set-apply', '有料プランに申し込む（月額500円）')) +
     '</div>' +
     '<div class="set-group">使い方・サポート</div><div class="set-card">' +
