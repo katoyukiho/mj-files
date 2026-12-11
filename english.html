@@ -1449,8 +1449,7 @@ function renderGoal() {
   el.innerHTML = `<div class="g-title">今日の目標：${g}分${rem > 0 ? `（達成まで あと${rem}分）` : '（達成しました！）'}</div>` +
     `<div class="prog" style="height:8px"><div style="width:${pct}%"></div></div>` +
     `<div class="g-sub">今日の学習：${fmtStudy(sec)} ・ 連続学習：${streakDays()}日</div>` +
-    `<div class="g-sub">“${DAILY_QUOTES[dayOfYear() % DAILY_QUOTES.length][0]}”</div>` +
-    `<div class="g-sub">${DAILY_QUOTES[dayOfYear() % DAILY_QUOTES.length][1]}（${DAILY_QUOTES[dayOfYear() % DAILY_QUOTES.length][2]}）</div>`;
+    `<div class="g-sub">“${DAILY_QUOTES[dayOfYear() % DAILY_QUOTES.length][0]}” — ${DAILY_QUOTES[dayOfYear() % DAILY_QUOTES.length][2]}</div>`;
 }
 function renderRecord() {
   const studied = LESSONS.reduce((a, l) => a + ((prog[l.id] ?? -1) + 1), 0);
