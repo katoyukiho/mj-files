@@ -1837,7 +1837,7 @@ function renderSettings() {
 function wireSettingsCommon() {
   $('set-share').onclick = async () => {
     const url = 'https://roomofsabichan.github.io/mj-files/english-intro.html';
-    const data = { title: '動画で英語', text: 'YouTubeの動画で英語が学べるサービスです。おすすめ動画は無料で見られます。', url };
+    const data = { title: '動画で英語', text: 'YouTubeの動画で英語が学べるサービスです。おすすめ動画は無料で見られます。\n' + url, url };
     if (navigator.share) { try { await navigator.share(data); } catch (e) {} return; }
     try { await navigator.clipboard.writeText(url); showToast('紹介ページのリンクをコピーしました'); }
     catch (e) { prompt('紹介ページのリンクです', url); }
