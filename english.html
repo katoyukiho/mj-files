@@ -1840,11 +1840,34 @@ function wireSettingsCommon() {
   };
   $('set-app').onclick = renderAppGuide;
   $('set-help').onclick = () => { location.href = 'https://roomofsabichan.github.io/mj-files/help.html'; };
-  $('set-contact').onclick = () => { location.href = 'mailto:sabisaba@muse.ai'; };
+  $('set-contact').onclick = renderContactForm;
   $('set-terms').onclick = () => { location.href = 'https://roomofsabichan.github.io/mj-files/terms.html'; };
   $('set-privacy').onclick = () => { location.href = 'https://roomofsabichan.github.io/mj-files/privacy.html'; };
   $('set-tokushoho').onclick = () => { location.href = 'https://roomofsabichan.github.io/mj-files/tokushoho.html'; };
 }
+function renderContactForm() {
+  const sub = $('set-sub');
+  const email = (ME && ME.user) ? ME.user.email : '';
+  sub.innerHTML = '<div class="set-card" style="padding:14px">' +
+    '<div class="sec-title" style="margin-bottom:10px">お問い合わせ</div>' +
+    '<label class="note">種別</label><select id="ct-kind" style="width:100%;padding:10px;margin:4px 0 10px;border:1px solid var(--border,#ccc);border-radius:10px"><option value="bug">不具合</option><option value="billing">課金・アカウント</option><option value="other">その他</option></select>' +
+    '<label class="note">返信先メールアドレス</label><input id="ct-email" type="email" value="' + esc(email) + '" style="width:100%;padding:10px;margin:4px 0 10px;border:1px solid var(--border,#ccc);border-radius:10px;box-sizing:border-box">' +
+    '<label class="note">本文</label><textarea id="ct-body" rows="6" style="width:100%;padding:10px;margin:4px 0 10px;border:1px solid var(--border,#ccc);border-radius:10px;box-sizing:border-box"></textarea>' +
+    '<button id="ct-send" class="btn-primary" style="width:100%">送信する</button>' +
+    '<p class="note" id="ct-msg"></p></div>';
+  sub.scrollIntoView({ behavior: 'smooth' });
+  $('ct-send').onclick = async () => {
+    const msg = $('ct-msg');
+    msg.textContent = '送信しています…';
+    try {
+      const res = await apiJson('/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: $('ct-kind').value, email: $('ct-email').value, body: $('ct-body').value }) });
+      if (res && res.ok) {
+        sub.innerHTML = '<div class="set-card" style="padding:14px"><div class="sec-title">送信しました</div><p class="note">お問い合わせを受け付けました。返信は、土日祝日・年末年始を除く3営業日以内を目安とします。</p></div>';
+      } else { msg.textContent = (res && res.error) || '送信できませんでした'; }
+    } catch (e) { msg.textContent = '送信できませんでした。時間をおいてお試しください'; }
+  };
+}
+
 function renderAppGuide() {
   const ua = navigator.userAgent || '';
   const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
@@ -1922,6 +1945,7 @@ if ($('checkout-pending-close')) $('checkout-pending-close').onclick = closeChec
 (async () => {
   const params = new URLSearchParams(location.search);
   await refreshMe();
+  if (params.get('contact') === '1') { openSettings(); renderContactForm(); }
   if (params.get('checkout') === 'success') {
     try { history.replaceState(null, '', location.pathname); } catch (e) {}
     if (ME && ME.paid) { showCheckoutState('done'); return; }
