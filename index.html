@@ -353,7 +353,7 @@
   .search-fab { flex: none; width: 54px; height: 54px; border-radius: 50%; border: 1px solid rgba(210,210,228,.9); background: rgba(255,255,255,.88); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 10px 30px rgba(30,30,70,.20); font-size: 21px; cursor: pointer; color: #33333f; }
   body { padding-bottom: 92px; }
   .gear-btn { min-height: 44px; min-width: 44px; font-size: 20px; }
-  #view-settings { background: #e9e9f0; margin: 0 -16px; padding: 6px 16px 28px; min-height: 70vh; }
+  .settings-card { background: #e9e9f0; max-width: 440px; max-height: 86vh; overflow-y: auto; }
   .set-group { margin: 18px 0 8px; font-size: 13px; font-weight: 800; color: #7c7c8e; }
   .set-card { background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 1px 3px rgba(30,30,70,.06); }
   .set-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 12px 14px; background: none; border: none; border-top: 1px solid #eeeef6; font-size: 15px; color: #22252a; text-align: left; cursor: pointer; text-decoration: none; box-sizing: border-box; }
@@ -477,7 +477,7 @@
   <section id="view-saved" class="hidden"><div id="saved-list"></div></section>
   <section id="view-quiz" class="hidden"><div id="quiz-box"></div></section>
   <section id="view-record" class="hidden"><div id="record-box"></div></section>
-  <section id="view-settings" class="hidden"><div id="settings-box"></div></section>
+  <div id="view-settings" class="tut hidden"><div class="tut-card settings-card"><div id="settings-box"></div><button class="auth-close" id="settings-close">閉じる</button></div></div>
 
   <p class="note" id="rights-note">権利について：動画はYouTubeの公式埋め込みで再生しており、動画の権利は各権利者に帰属します。当サービスが提供するのは字幕データと学習機能のみです。権利者から申立てがあった場合は、該当レッスンを速やかに取り下げます。</p>
   <div id="toast" class="toast hidden" role="status"></div>
@@ -1769,12 +1769,10 @@ function maskEmail(email) {
   return head + '***@' + parts[1];
 }
 function openSettings() {
-  ['view-list', 'view-detail', 'view-pick', 'view-player', 'view-saved', 'view-quiz', 'view-record'].forEach(v => $(v).classList.add('hidden'));
   $('view-settings').classList.remove('hidden');
-  $('top-head').classList.remove('hidden'); $('bottom-nav').classList.remove('hidden');
   renderSettings();
-  window.scrollTo(0, 0);
 }
+function closeSettings() { $('view-settings').classList.add('hidden'); }
 function setRow(id, label, val) {
   return `<button class="set-row" id="${id}"><span>${label}</span>${val ? `<span class="val">${esc(val)}</span>` : ''}<span class="chev2">›</span></button>`;
 }
@@ -1893,6 +1891,8 @@ function renderConfirmEmailForm(newEmail) {
   };
 }
 if ($('btn-settings')) $('btn-settings').onclick = openSettings;
+if ($('settings-close')) $('settings-close').onclick = closeSettings;
+if ($('view-settings')) $('view-settings').addEventListener('click', function(e){ if (e.target === this) closeSettings(); });
 
 // Post-checkout completion flow: Stripe returns here with
 // ?checkout=success. Show a modal (not just a toast, which fades and
