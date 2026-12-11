@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>お申し込み内容の確認｜動画で英語</title>
+<title>お申し込み内容の確認｜字幕で学ぶ動画レッスン</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif; color: #22252a; background: #f4f3fb; line-height: 1.75; font-size: 15px; }
@@ -77,10 +77,10 @@
   <div id="cancelled" class="warn" style="display:none">決済手続きがキャンセルされました。お申し込みは完了していません。</div>
 
   <section class="plan">
-    <div class="plan-name">動画で英語（月額プラン）</div>
+    <div class="plan-name">字幕で学ぶ動画レッスン（月額プラン）</div>
     <div class="plan-price"><span class="amt">¥500</span><span class="per">/月（税込）</span></div>
     <ul class="plan-feats">
-      <li>動画を検索してレッスンを作れる（URL貼り付けも可）</li>
+      <li>YouTube動画を検索してレッスンを作れる（YouTubeのURL貼り付けも可）</li>
       <li>新規レッスン作成は月10本まで（1本40分まで）</li>
       <li>クイズ・単語保存などの学習機能は制限なし</li>
       <li>学習データはアカウントに保存され、端末を変えても引き継げる</li>
@@ -96,7 +96,7 @@
   <h2 class="step"><span class="step-no">2</span>お申し込み内容の確認</h2>
   <section class="card">
     <table>
-      <tr><th>プラン名・内容</th><td>「動画で英語」有料プラン。新規レッスン作成は月10本まで（1本40分まで）、その他の学習機能は制限なく利用できます。</td></tr>
+      <tr><th>プラン名・内容</th><td>「字幕で学ぶ動画レッスン」有料プラン。新規レッスン作成は月10本まで（1本40分まで）、その他の学習機能は制限なく利用できます。</td></tr>
       <tr><th>契約期間・更新</th><td>契約期間の定めはありません。解約のお手続きがない限り、毎月自動で更新される継続契約です。</td></tr>
       <tr><th>価格</th><td>月額500円（税込）。無料期間はありません。有料プランへの申し込み時点で初回分が請求されます。</td></tr>
       <tr><th>支払時期・方法</th><td>初回はこの後の決済画面で即時決済されます。以降は毎月の更新日に、クレジットカードで自動決済されます。決済はStripeを通じて行います。</td></tr>
@@ -171,7 +171,7 @@ function render() {
       '<div class="field"><label>パスワード（8文字以上）</label><input id="f-reg-pass" type="password" autocomplete="new-password"></div>' +
       '<div class="err" id="err-register"></div>' +
       '<button class="btn ready" id="do-register">登録する</button>' +
-      '<p class="mini">アカウントを作成すると有料プラン（月額500円）のお支払い手続きに進みます。有料プランでは、好きな動画を検索・URLで取り込んで、月10本までレッスンを作成できます。学習データはアカウントに保存され、別の端末でも引き継げます。</p>' +
+      '<p class="mini">アカウントを作成すると有料プラン（月額500円）のお支払い手続きに進みます。有料プランでは、好きなYouTube動画を検索・URLで取り込んで、月10本までレッスンを作成できます。学習データはアカウントに保存され、別の端末でも引き継げます。</p>' +
       '</div>' +
       '<p class="mini">パスワードを忘れた場合は、sabisaba@muse.ai までメールでご連絡ください。</p>';
     pay.disabled = true; pay.classList.remove('ready');

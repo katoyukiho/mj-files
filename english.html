@@ -7,11 +7,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="動画で英語">
+<meta name="apple-mobile-web-app-title" content="字幕で学ぶ動画レッスン">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
-<title>動画で英語</title>
+<title>字幕で学ぶ動画レッスン</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif; background: #f4f4f8; color: #22252a; line-height: 1.6; }
@@ -373,7 +373,7 @@
 <body>
 <header class="top" id="top-head">
   <div class="head-row">
-    <h1><span class="logo-mark" aria-hidden="true">▶</span><span class="logo-txt">動画で<span class="accent">英語</span></span></h1>
+    <h1><span class="logo-mark" aria-hidden="true">▶</span><span class="logo-txt">字幕で学ぶ<span class="accent">動画レッスン</span></span></h1>
     <div class="head-btns">
       <button class="tut-open" id="btn-account">ログイン</button>
       <button class="tut-open" id="btn-tutorial">使い方</button>
@@ -1824,7 +1824,7 @@ function renderSettings() {
 function wireSettingsCommon() {
   $('set-share').onclick = async () => {
     const url = 'https://roomofsabichan.github.io/mj-files/english-intro.html';
-    const data = { title: '動画で英語', text: 'YouTubeの動画で英語が学べるサービスです。おすすめ動画は無料で見られます。\n' + url, url };
+    const data = { title: '字幕で学ぶ動画レッスン', text: 'YouTubeの字幕で学ぶ動画レッスンが学べるサービスです。おすすめ動画は無料で見られます。\n' + url, url };
     if (navigator.share) { try { await navigator.share(data); } catch (e) {} return; }
     try { await navigator.clipboard.writeText(url); showToast('紹介ページのリンクをコピーしました'); }
     catch (e) { prompt('紹介ページのリンクです', url); }
