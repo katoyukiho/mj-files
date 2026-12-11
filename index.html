@@ -1138,6 +1138,7 @@ function openLineEditor(i) {
 function openLesson(lesson, unitIdx = null) {
   applyEdits(lesson);
   current = lesson; curIdx = -1; curWord = -1;
+  if (typeof refreshSubModeBtn === 'function') refreshSubModeBtn();
   unitWatch = unitIdx;
   studyLast = 0; studyPend = 0;
   studyDayMarked = false;
@@ -1381,9 +1382,14 @@ $('seek').addEventListener('input', e => {
   player.seekTo(t, true);
 });
 $('btn-repeat-line').onclick = e => { repeatLine = !repeatLine; e.target.classList.toggle('on', repeatLine); };
+function subModeLabel() {
+  const c = courseOf(current ? (current.mainLang || learnLang) : learnLang);
+  return '字幕：' + (subMode === 'both' ? c.name + '＋' + c.sub : subMode === 'en' ? c.name + 'のみ' : 'オフ');
+}
+function refreshSubModeBtn() { const b = $('btn-submode'); if (b) b.textContent = subModeLabel(); }
 $('btn-submode').onclick = e => {
   subMode = subMode === 'both' ? 'en' : subMode === 'en' ? 'off' : 'both';
-  e.target.textContent = '字幕：' + (subMode === 'both' ? '日英' : subMode === 'en' ? '英語のみ' : 'オフ');
+  refreshSubModeBtn();
   renderLines(); curWord = -1; updateNow();
 };
 let focusMode = store.get('evp_focus', false);
