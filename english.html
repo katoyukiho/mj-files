@@ -367,6 +367,7 @@
   .set-form .err { color: #d6336c; font-size: 13.5px; min-height: 18px; margin-top: 8px; }
   .set-form .note { color: #7c7c8e; font-size: 13px; line-height: 1.7; }
   @media (min-width: 1000px) { .bottom-nav { bottom: 18px; } }
+.pass-wrap{display:flex;gap:8px;align-items:center}.pass-wrap input{flex:1}.pass-eye{flex:0 0 auto;padding:8px 10px;border:1px solid #d8d8e6;border-radius:10px;background:#fff;font-size:13px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -520,11 +521,11 @@
       <div id="auth-forms">
         <div id="auth-login-form">
           <div class="auth-field"><label for="auth-login-id">ログインID（またはメールアドレス）</label><input id="auth-login-id" type="text" autocomplete="username"></div>
-          <div class="auth-field"><label for="auth-login-pass">パスワード</label><input id="auth-login-pass" type="password" autocomplete="current-password"></div>
+          <div class="auth-field"><label for="auth-login-pass">パスワード</label><div class="pass-wrap"><input id="auth-login-pass" type="password" autocomplete="current-password"><button type="button" class="pass-eye" id="auth-pass-eye" aria-label="パスワードを表示">表示</button></div></div>
           <div class="auth-error" id="auth-login-error"></div>
           <button class="auth-submit" id="auth-login-submit">ログイン</button>
-          <p class="auth-note"><a href="mailto:sabisaba@muse.ai?subject=ID%E3%83%BB%E3%83%91%E3%82%B9%E3%83%AF%E3%83%BC%E3%83%89%E3%82%92%E5%BF%98%E3%82%8C%E3%81%BE%E3%81%97%E3%81%9F">ID・パスワードを忘れた方はこちら</a>から、登録したメールアドレスでご連絡ください。本人確認のうえ、再設定をご案内します。</p>
-          <p class="auth-note">アカウントは有料プランのお申し込み時に作成されます。まだお申し込みでない方は、下のボタンからお手続きください。</p>
+          <p class="auth-note"><a href="mailto:sabisaba@muse.ai?subject=ID%E3%83%BB%E3%83%91%E3%82%B9%E3%83%AF%E3%83%BC%E3%83%89%E3%82%92%E5%BF%98%E3%82%8C%E3%81%BE%E3%81%97%E3%81%9F">ID・パスワードをお忘れの場合</a></p>
+          <p class="auth-note">アカウントを作成しませんか？</p>
           <button class="auth-sub-btn" id="auth-to-apply">有料プランに申し込む</button>
         </div>
       </div>
@@ -1746,6 +1747,7 @@ if ($('btn-account')) $('btn-account').onclick = openAuth;
 if ($('auth-close')) $('auth-close').onclick = closeAuth;
 if ($('auth-modal')) $('auth-modal').addEventListener('click', e => { if (e.target === $('auth-modal')) closeAuth(); });
 if ($('auth-login-submit')) $('auth-login-submit').onclick = () => submitAuth();
+if ($('auth-pass-eye')) $('auth-pass-eye').onclick = function(){ var i=$('auth-login-pass'); var show=i.type==='password'; i.type=show?'text':'password'; this.textContent=show?'隠す':'表示'; };
 if ($('auth-to-apply')) $('auth-to-apply').onclick = () => { location.href = 'https://roomofsabichan.github.io/mj-files/confirm.html'; };
 if ($('auth-logout')) $('auth-logout').onclick = async () => {
   try { await apiJson('/auth/logout', { method: 'POST' }); } catch (e) {}
