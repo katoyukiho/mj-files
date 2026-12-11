@@ -1294,6 +1294,12 @@ function smoothTime(raw, playing, rate) {
 
 function tick() {
   if (!player || !player.getCurrentTime || !current) return;
+  // During an ad the player reports the ad's own time and video id;
+  // freeze subtitle scrolling and study time until the lesson resumes.
+  try {
+    const vd = player.getVideoData && player.getVideoData();
+    if (vd && vd.video_id && vd.video_id !== current.videoId) { studyLast = performance.now(); return; }
+  } catch (e) {}
   let t;
   try { t = player.getCurrentTime(); } catch (e) { return; }
   // study time: accumulate real elapsed seconds while playing, flush every 5s
