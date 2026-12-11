@@ -1795,7 +1795,7 @@ function renderSettings() {
     box.innerHTML = '<div class="sec-head"><div class="sec-title">設定</div></div>' +
       '<div class="set-acct">ログインしていません。</div>' +
       '<div class="set-group">使い方・サポート</div><div class="set-card">' +
-      setRow('set-app', 'アプリのように使う') + setRow('set-help', 'よくある質問') + setRow('set-contact', 'お問い合わせ') + '</div>' +
+      setRow('set-share', '友だちに紹介する') + setRow('set-app', 'アプリのように使う') + setRow('set-help', 'よくある質問') + setRow('set-contact', 'お問い合わせ') + '</div>' +
       '<div class="set-group">規約・その他</div><div class="set-card">' +
       setRow('set-terms', '利用規約') + setRow('set-privacy', 'プライバシーポリシー') + setRow('set-tokushoho', '特定商取引法に基づく表記') + '</div>' +
       '<div id="set-sub"></div>';
@@ -1817,7 +1817,7 @@ function renderSettings() {
     (ME.paid || ME.subscription ? setRow('set-portal', 'お支払い方法・請求書') + setRow('set-cancel', '解約手続きへ') : setRow('set-apply', '有料プランに申し込む（月額500円）')) +
     '</div>' +
     '<div class="set-group">使い方・サポート</div><div class="set-card">' +
-    setRow('set-app', 'アプリのように使う') + setRow('set-help', 'よくある質問') + setRow('set-contact', 'お問い合わせ') + '</div>' +
+    setRow('set-share', '友だちに紹介する') + setRow('set-app', 'アプリのように使う') + setRow('set-help', 'よくある質問') + setRow('set-contact', 'お問い合わせ') + '</div>' +
     '<div class="set-group">規約・その他</div><div class="set-card">' +
     setRow('set-terms', '利用規約') + setRow('set-privacy', 'プライバシーポリシー') + setRow('set-tokushoho', '特定商取引法に基づく表記') + '</div>' +
     '<div class="set-group"></div><div class="set-card">' + setRow('set-logout', 'ログアウト') + '</div>' +
@@ -1835,6 +1835,13 @@ function renderSettings() {
   };
 }
 function wireSettingsCommon() {
+  $('set-share').onclick = async () => {
+    const url = 'https://roomofsabichan.github.io/mj-files/english-intro.html';
+    const data = { title: '動画で英語', text: 'YouTubeの動画で英語が学べるサービスです。おすすめ動画は無料で見られます。', url };
+    if (navigator.share) { try { await navigator.share(data); } catch (e) {} return; }
+    try { await navigator.clipboard.writeText(url); showToast('紹介ページのリンクをコピーしました'); }
+    catch (e) { prompt('紹介ページのリンクです', url); }
+  };
   $('set-app').onclick = renderAppGuide;
   $('set-help').onclick = () => { location.href = 'https://roomofsabichan.github.io/mj-files/help.html'; };
   $('set-contact').onclick = () => { location.href = 'mailto:sabisaba@muse.ai'; };
