@@ -16,8 +16,11 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif; background: #f4f4f8; color: #22252a; line-height: 1.6; }
   header.top { padding: calc(18px + env(safe-area-inset-top, 0px)) 16px 8px; max-width: 860px; margin: 0 auto; }
-  header.top h1 { font-size: 23px; font-weight: 900; letter-spacing: .02em; color: #3b32b8; display: flex; align-items: center; gap: 9px; }
-  .logo-mark { flex: none; width: 34px; height: 34px; border-radius: 11px; background: linear-gradient(135deg, #6257e8, #2ec4b6); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; box-shadow: 0 4px 10px rgba(98,87,232,.35); }
+  header.top h1 { display: flex; align-items: center; }
+  .logo-badge { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 3px; background: linear-gradient(135deg, #4b3fd6, #6257e8 55%, #2ec4b6); border-radius: 16px; padding: 10px 14px 11px; box-shadow: 0 8px 20px rgba(75,63,214,.32); }
+  .logo-badge .logo-play { width: 22px; height: 22px; border-radius: 7px; background: rgba(255,255,255,.22); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
+  .logo-badge .logo-txt { color: #fff; font-size: 16px; font-weight: 900; line-height: 1.35; letter-spacing: .04em; white-space: nowrap; }
+  .logo-badge .logo-sub { color: rgba(255,255,255,.82); font-size: 9px; font-weight: 700; letter-spacing: .28em; }
   .logo-txt .accent { color: #0ca678; }
   header.top p { font-size: 12px; color: #7c7c8e; margin-top: 2px; }
   main { max-width: 860px; margin: 0 auto; padding: 0 16px 40px; }
@@ -373,7 +376,7 @@
 <body>
 <header class="top" id="top-head">
   <div class="head-row">
-    <h1><span class="logo-mark" aria-hidden="true">▶</span><span class="logo-txt">字幕で学ぶ<span class="accent">動画レッスン</span></span></h1>
+    <h1><span class="logo-badge"><span class="logo-play" aria-hidden="true">▶</span><span class="logo-txt">字幕で学ぶ<br>動画レッスン</span><span class="logo-sub">VIDEO LESSONS</span></span></h1>
     <div class="head-btns">
       <button class="tut-open" id="btn-account">ログイン</button>
       <button class="tut-open" id="btn-tutorial">使い方</button>
