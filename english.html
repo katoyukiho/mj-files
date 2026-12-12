@@ -1619,10 +1619,16 @@ function apiHeaders(extra) {
 }
 async function apiJson(path, opts) {
   const o = opts || {};
-  const r = await fetch(API_BASE + path, Object.assign({}, o, { headers: apiHeaders(o.headers || {}) }));
-  let data = {};
-  try { data = await r.json(); } catch (e) {}
-  return { ok: r.ok, status: r.status, data };
+  let lastErr = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const r = await fetch(API_BASE + path, Object.assign({}, o, { headers: apiHeaders(o.headers || {}) }));
+      let data = {};
+      try { data = await r.json(); } catch (e) {}
+      return { ok: r.ok, status: r.status, data };
+    } catch (e) { lastErr = e; await new Promise(r => setTimeout(r, 800)); }
+  }
+  throw lastErr;
 }
 function fmtDate(sec) { if (!sec) return ''; const d = new Date(sec * 1000); return (d.getMonth() + 1) + '月' + d.getDate() + '日'; }
 function isPaidAccess() {
