@@ -1622,7 +1622,8 @@ async function apiJson(path, opts) {
   let lastErr = null;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      const r = await fetch(API_BASE + path, Object.assign({}, o, { headers: apiHeaders(o.headers || {}) }));
+      const hdrs = o.simple ? (o.headers || {}) : apiHeaders(o.headers || {});
+      const r = await fetch(API_BASE + path, Object.assign({}, o, { headers: hdrs }));
       let data = {};
       try { data = await r.json(); } catch (e) {}
       return { ok: r.ok, status: r.status, data };
@@ -1736,7 +1737,7 @@ async function submitAuth() {
   const body = { loginId: $('auth-login-id').value.trim(), password: $('auth-login-pass').value };
   btn.disabled = true;
   try {
-    const res = await apiJson('/auth/login', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body) });
+    const res = await apiJson('/auth/login', { method: 'POST', simple: true, headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body) });
     if (!res.ok || !res.data.token) { if (errEl) errEl.textContent = res.data.error || '処理に失敗しました。'; btn.disabled = false; return; }
     setSessionToken(res.data.token);
     ME = res.data;
