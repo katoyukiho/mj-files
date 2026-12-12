@@ -1736,7 +1736,7 @@ async function submitAuth() {
   const body = { loginId: $('auth-login-id').value.trim(), password: $('auth-login-pass').value };
   btn.disabled = true;
   try {
-    const res = await apiJson('/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const res = await apiJson('/auth/login', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body) });
     if (!res.ok || !res.data.token) { if (errEl) errEl.textContent = res.data.error || '処理に失敗しました。'; btn.disabled = false; return; }
     setSessionToken(res.data.token);
     ME = res.data;
