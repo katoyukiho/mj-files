@@ -1747,7 +1747,7 @@ async function submitAuth() {
     btn.disabled = false;
     showToast('ログインしました');
   } catch (e) {
-    if (errEl) errEl.textContent = '通信に失敗しました。少し待ってからもう一度お試しください。';
+    if (errEl) errEl.textContent = '通信に失敗しました。少し待ってからもう一度お試しください。（' + (e && e.name ? e.name : 'error') + '）';
     btn.disabled = false;
   }
 }
